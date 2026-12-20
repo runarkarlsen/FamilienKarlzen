@@ -1,0 +1,91 @@
+:root{
+  --bg:#1c1c1c; --tekst:#fff; --aksent:#ff2500;
+  /* Superglow bruker Druk Bold Wide (betalt). Archivo i bredeste utgave er det nærmeste gratis alternativet. */
+  --font-overskrift:"Archivo",Arial,sans-serif;
+  --font-tekst:"Archivo",Arial,sans-serif;
+  --pad:clamp(1rem,2.2vw,2.5rem);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tekst);font-family:var(--font-tekst);font-stretch:100%;line-height:1.3;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h2,.wide,#logo,#loaderLogo,.fot-logo,.fot-under,.kontaktboks,.fot-hoyre a,#menyknapp+nav a,.band .spor{
+  font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;line-height:.92;letter-spacing:-.01em}
+
+/* Lasteskjerm */
+#loader{position:fixed;inset:0;background:var(--aksent);display:grid;place-items:center;z-index:100;transition:opacity .5s .5s,visibility 0s 1s}
+#loaderLogo{color:#fff;font-size:clamp(1.4rem,5vw,3.5rem)}
+body.klar #loader{opacity:0;visibility:hidden}
+
+/* Logo: full bredde øverst, krymper til hjørnet ved scrolling (styres av script.js) */
+#logo{position:fixed;left:var(--pad);top:0;z-index:40;color:var(--aksent);text-decoration:none;white-space:nowrap;transform-origin:0 0;will-change:transform;font-size:100px}
+#menyknapp{position:fixed;right:var(--pad);top:1.4rem;z-index:60;width:2.8rem;height:2rem;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;padding:.25rem 0}
+#menyknapp i{display:block;height:2px;background:#fff;transition:transform .25s,opacity .25s}
+#menyknapp[aria-expanded=true] i:nth-child(1){transform:translateY(9px) rotate(45deg)}
+#menyknapp[aria-expanded=true] i:nth-child(2){opacity:0}
+#menyknapp[aria-expanded=true] i:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+#meny{position:fixed;inset:0;background:var(--aksent);z-index:50;display:flex;flex-direction:column;justify-content:center;padding:var(--pad)}
+#meny[hidden]{display:none}
+#meny a{font-size:clamp(2.5rem,11vw,8rem);text-decoration:none;margin:.1em 0}
+body.meny-apen #logo{z-index:55;color:#fff}
+
+/* Hero */
+.hero{position:relative;height:100vh;height:100svh;overflow:hidden;background:#000}
+#heroBilder,#heroBilder img{position:absolute;inset:0;width:100%;height:100%}
+#heroBilder img{object-fit:cover;opacity:0;transition:opacity 1.2s}
+#heroBilder img.synlig{opacity:1}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.65));pointer-events:none}
+#heroTekst{position:absolute;left:var(--pad);bottom:var(--pad);z-index:2;font-size:clamp(1.6rem,3.6vw,3.6rem);font-weight:500;font-stretch:90%;text-transform:uppercase;line-height:.95}
+
+/* Rødt bånd (hefter seg øverst når man scroller) */
+.band{position:sticky;top:0;z-index:35;background:var(--aksent);overflow:hidden;white-space:nowrap;border-block:3px solid #000;padding:.35rem 0}
+.band .spor{display:inline-block;color:#000;font-size:clamp(1rem,1.6vw,1.5rem);animation:rull 30s linear infinite}
+@keyframes rull{to{transform:translateX(-50%)}}
+
+/* Seksjoner */
+main section{padding:clamp(3rem,7vw,7rem) var(--pad)}
+h2{color:var(--aksent);font-size:clamp(2.4rem,6vw,5.5rem);margin-bottom:clamp(2rem,5vw,5rem)}
+.prosjekter{padding-top:clamp(7rem,14vw,12rem)} /* plass til den krympede logoen */
+.prosjekter ul{list-style:none}
+.prosjekter li a{display:block;font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.4rem,8.4vw,9.5rem);line-height:1;text-decoration:none;letter-spacing:-.01em;transition:color .2s}
+.prosjekter li a:hover,.prosjekter li a:focus-visible{color:var(--aksent)}
+#forhandsvisning{position:fixed;width:min(24vw,340px);aspect-ratio:4/5;object-fit:cover;pointer-events:none;z-index:20;transform:translate(-50%,-50%)}
+.spor-karusell{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:1rem}
+.spor-karusell figure{flex:0 0 min(78vw,440px);aspect-ratio:4/5;scroll-snap-align:start;background:#2a2a2a}
+.spor-karusell img{width:100%;height:100%;object-fit:cover;display:block}
+.om p{max-width:60ch;font-size:clamp(1.1rem,1.6vw,1.5rem);margin-bottom:1rem}
+
+/* Bunn med fargegradient */
+footer{position:relative;display:flex;justify-content:space-between;gap:2rem;flex-wrap:wrap;padding:var(--pad) var(--pad) 4rem;min-height:70vh;
+  background:linear-gradient(105deg,#141414 0%,#3a2320 18%,#e8502a 34%,#2c6fe0 55%,#3a34cf 72%,#e8502a 100%)}
+footer::before{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+footer>*{position:relative}
+.fot-venstre,.fot-hoyre{display:flex;flex-direction:column;justify-content:space-between}
+.fot-logo{font-size:clamp(1.4rem,2.6vw,2.6rem);margin-bottom:1rem}
+.fot-under{color:var(--aksent);font-size:clamp(2.2rem,5vw,4.6rem);margin-bottom:1.5rem}
+.kontaktboks{display:block;background:#fff;color:#000;width:min(340px,70vw);overflow:hidden;white-space:nowrap;padding:.4rem .6rem;font-size:1.2rem;text-decoration:none;margin-bottom:1rem}
+.kontaktboks span{display:inline-block;animation:rull 14s linear infinite}
+.epost{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.fot-hoyre{text-align:right;align-items:flex-end}
+.fot-hoyre ul{list-style:none}
+.fot-hoyre li a{font-size:1.3rem;text-decoration:none;line-height:1.7}
+.fot-bunn{display:flex;flex-direction:column;gap:.6rem;align-items:flex-end}
+.fot-bunn a:first-child{font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:1.3rem;text-decoration:underline;text-underline-offset:4px}
+.liten{font-size:.8rem}
+.kopi{position:absolute;left:var(--pad);bottom:1rem;font-size:.8rem}
+
+/* Kontaktsirkel nederst til høyre */
+#kontaktSirkel{position:fixed;right:1.2rem;bottom:1.2rem;width:clamp(70px,7vw,100px);aspect-ratio:1;z-index:45;display:grid;place-items:center}
+#kontaktSirkel svg:first-child{position:absolute;inset:0;animation:spinn 14s linear infinite}
+#kontaktSirkel text{fill:#fff;font:900 11px var(--font-overskrift);font-stretch:125%;letter-spacing:.05em;text-transform:uppercase}
+#kontaktSirkel .ikon{width:34%}
+@keyframes spinn{to{transform:rotate(360deg)}}
+
+/* Rød prikk som følger musen */
+#prikk{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--aksent);pointer-events:none;z-index:90;opacity:0;transition:opacity .3s}
+@media (hover:none){#prikk{display:none}}
+
+@media (prefers-reduced-motion:reduce){.band .spor,.kontaktboks span,#kontaktSirkel svg:first-child{animation:none}html{scroll-behavior:auto}#heroBilder img{transition:none}}
+@media (max-width:700px){#forhandsvisning{display:none}.fot-hoyre{align-items:flex-start;text-align:left}.fot-bunn{align-items:flex-start}}

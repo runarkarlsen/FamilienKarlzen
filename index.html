@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAMILIENKARLSEN</title>
+<meta name="description" content="FAMILIENKARLSEN – familiens egen nettside.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loader"><span id="loaderLogo"></span></div>
+<div id="prikk" aria-hidden="true"></div>
+
+<a href="#hjem" id="logo" aria-label="Til toppen"></a>
+<button id="menyknapp" aria-expanded="false" aria-controls="meny" aria-label="Meny"><i></i><i></i><i></i></button>
+<nav id="meny" hidden>
+  <a href="#hjem">Hjem</a><a href="#arbeid">Arbeid</a><a href="#om">Om oss</a><a href="#kontakt">Kontakt</a>
+</nav>
+
+<a id="kontaktSirkel" href="#kontakt" aria-label="Kontakt oss">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="sirkel" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs>
+  <text><textPath href="#sirkel" id="sirkelTekst"></textPath></text></svg>
+  <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H9l-6 4z" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7 8h10M7 12h7" stroke="#fff" stroke-width="1.6"/></svg>
+</a>
+
+<section id="hjem" class="hero">
+  <div id="heroBilder"></div>
+  <p id="heroTekst"></p>
+</section>
+
+<div class="band" id="bandboks"><div class="spor" id="band"></div></div>
+
+<main>
+  <section id="arbeid" class="prosjekter">
+    <h2 id="prosjekterTittel"></h2>
+    <ul id="prosjektListe"></ul>
+  </section>
+  <img id="forhandsvisning" alt="" hidden>
+
+  <section class="karusell">
+    <h2 id="karusellTittel"></h2>
+    <div class="spor-karusell" id="karusell"></div>
+  </section>
+
+  <section id="om" class="om">
+    <h2 id="omTittel"></h2>
+    <div id="omTekst"></div>
+  </section>
+</main>
+
+<footer id="kontakt">
+  <div class="fot-venstre">
+    <p class="fot-logo" id="fotLogo"></p>
+    <p class="fot-under" id="fotUnder"></p>
+    <a class="kontaktboks" id="kontaktboks" href="#"><span id="kontaktBand"></span></a>
+    <a class="epost" id="epost"></a>
+  </div>
+  <div class="fot-hoyre">
+    <ul>
+      <li><a href="#hjem">Hjem</a></li><li><a href="#arbeid">Arbeid</a></li>
+      <li><a href="#om">Om oss</a></li><li><a href="#kontakt">Kontakt</a></li>
+    </ul>
+    <div class="fot-bunn"><a id="insta" target="_blank" rel="noopener"></a><a id="personvern" class="liten">Personvern</a></div>
+  </div>
+  <p class="kopi">©<span id="aar"></span> <span id="kopiNavn"></span></p>
+</footer>
+<script src="content.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
