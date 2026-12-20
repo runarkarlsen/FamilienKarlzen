@@ -20,7 +20,7 @@ body.fit #loaderLogo{opacity:1}
 body.klar #loader{opacity:0;visibility:hidden}
 
 /* Logo: full bredde øverst, krymper til hjørnet ved scrolling (styres av script.js) */
-#logo{position:fixed;left:var(--pad);top:0;z-index:40;color:var(--aksent);text-decoration:none;white-space:nowrap;transform-origin:0 0;will-change:transform;font-size:100px}
+#logo{position:fixed;left:var(--pad);top:0;z-index:40;color:#fff;text-decoration:none;white-space:nowrap;transform-origin:0 0;will-change:transform;font-size:100px}
 #menyknapp{position:fixed;right:var(--pad);top:1.4rem;z-index:60;width:2.8rem;height:2rem;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;padding:.25rem 0}
 #menyknapp i{display:block;height:2px;background:#fff;transition:transform .25s,opacity .25s}
 #menyknapp[aria-expanded=true] i:nth-child(1){transform:translateY(9px) rotate(45deg)}
@@ -29,7 +29,7 @@ body.klar #loader{opacity:0;visibility:hidden}
 #meny{position:fixed;inset:0;background:var(--aksent);z-index:50;display:flex;flex-direction:column;justify-content:center;padding:var(--pad)}
 #meny[hidden]{display:none}
 #meny a{font-size:clamp(2.5rem,11vw,8rem);text-decoration:none;margin:.1em 0}
-body.meny-apen #logo{z-index:55;color:#fff}
+body.meny-apen #logo{z-index:55;color:#fff!important}
 
 /* Hero */
 .hero{position:relative;height:100vh;height:100svh;overflow:hidden;background:#000}
@@ -90,3 +90,15 @@ footer>*{position:relative}
 
 @media (prefers-reduced-motion:reduce){.band .spor,.kontaktboks span,#kontaktSirkel svg:first-child{animation:none}html{scroll-behavior:auto}#heroBilder img{transition:none}}
 @media (max-width:700px){#forhandsvisning{display:none}.fot-hoyre{align-items:flex-start;text-align:left}.fot-bunn{align-items:flex-start}}
+
+/* Innholdet har egen bakgrunn, så det dekker det som ligger bak når det glir opp */
+main{background:var(--bg)}
+
+/* Bildene i albumet: stables. Hvert bilde blir liggende, og det neste glir opp over det */
+body.stabel .spor-karusell{display:block;overflow:visible;padding-bottom:0}
+body.stabel .spor-karusell figure{position:sticky;top:calc(6.2rem + var(--i,0)*14px);flex:none;width:100%;aspect-ratio:auto;height:calc(100svh - 9rem);margin-bottom:12vh;scroll-snap-align:none;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+body.stabel .spor-karusell figure:last-child{margin-bottom:0}
+
+/* Forsidebildet blir stående (valgfritt) */
+body.hero-stille .hero{position:sticky;top:0}
+body.hero-stille main,body.hero-stille footer{position:relative;z-index:2}

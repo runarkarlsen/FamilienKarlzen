@@ -27,6 +27,10 @@ const SITE = {
     { navn: "HVERDAGEN",    lenke: "#", bilde: bilde(10) },
   ],
 
+  // Effekter (true = på, false = av)
+  karusellStabel: true,      // bildene i albumet blir liggende, og neste bilde glir opp over det forrige
+  heroStaarStille: false,    // forsidebildet blir stående mens resten av siden glir opp over det
+
   karusellTittel: ["FAMILIE-", "ALBUMET"],
   karusell: alleBilder,                                          // alle bildene, i rekkefølge
 

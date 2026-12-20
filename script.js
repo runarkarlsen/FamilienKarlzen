@@ -40,11 +40,15 @@ SITE.prosjekter.forEach(p=>{
   li.append(a);$("prosjektListe").append(li);
 });
 
+/* Effekter fra content.js */
+if(SITE.karusellStabel)document.body.classList.add("stabel");
+if(SITE.heroStaarStille)document.body.classList.add("hero-stille");
+
 /* Bildekarusell */
 SITE.karusell.forEach(src=>{
   const f=document.createElement("figure"),i=document.createElement("img");
   i.src=src;i.alt="";i.loading="lazy";i.onerror=()=>i.remove();
-  f.append(i);$("karusell").append(f);
+  f.style.setProperty("--i",$("karusell").children.length);f.append(i);$("karusell").append(f);
 });
 
 /* Logoen: starter midt på skjermen i full bredde (samme sted som lasteskjermen),
@@ -77,6 +81,8 @@ function oppdater(){
   const p=Math.min(1,scrollY/(innerHeight*.75)),e=p*p*(3-2*p);
   const slutt=16+bandH;
   logo.style.top=(senter+(slutt-senter)*e)+"px";
+  const pc=Math.min(1,scrollY/(innerHeight*.35));           // hvit -> rød i begynnelsen av scrollingen
+  logo.style.color="rgb(255,"+Math.round(255-218*pc)+","+Math.round(255*(1-pc))+")";
   logo.style.transform="scale("+(1+(liten/full-1)*e)+")";
 }
 addEventListener("scroll",oppdater,{passive:true});
