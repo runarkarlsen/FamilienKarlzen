@@ -40,16 +40,32 @@ SITE.prosjekter.forEach(p=>{
   li.append(a);$("prosjektListe").append(li);
 });
 
-/* Effekter fra content.js */
-if(SITE.karusellStabel)document.body.classList.add("stabel");
-if(SITE.heroStaarStille)document.body.classList.add("hero-stille");
-
-/* Bildekarusell */
-SITE.karusell.forEach(src=>{
-  const f=document.createElement("figure"),i=document.createElement("img");
-  i.src=src;i.alt="";i.loading="lazy";i.onerror=()=>i.remove();
-  f.style.setProperty("--i",$("karusell").children.length);f.append(i);$("karusell").append(f);
+/* Bildekarusell: glir sakte mot venstre, klikk åpner bildet stort */
+const lys=$("lysboks"),lysBilde=$("lysBilde");let naa=0;
+const antall=SITE.karusell.length;
+function apne(n){naa=n;lysBilde.src=SITE.karusell[naa];lys.hidden=false;document.body.classList.add("lys-apen");lys.querySelector(".lukk").focus()}
+function lukk(){lys.hidden=true;document.body.classList.remove("lys-apen")}
+function bla(d){naa=(naa+d+antall)%antall;lysBilde.src=SITE.karusell[naa]}
+lys.addEventListener("click",e=>{
+  if(e.target===lys||e.target.classList.contains("lukk"))lukk();
+  else if(e.target.classList.contains("forrige"))bla(-1);
+  else if(e.target.classList.contains("neste"))bla(1);
 });
+if(antall){
+  const spor=document.createElement("div");spor.className="kar-spor";
+  const bildebredde=Math.min(innerWidth*.62,380)+16;
+  const gjenta=Math.max(1,Math.ceil(innerWidth*1.2/(antall*bildebredde)));   // nok bilder til å fylle skjermen
+  const lagSett=klon=>{for(let r=0;r<gjenta;r++)SITE.karusell.forEach((src,n)=>{
+    const f=document.createElement("figure"),k=document.createElement("button"),i=new Image();
+    k.type="button";k.setAttribute("aria-label","Åpne bilde "+(n+1)+" stort");
+    if(klon){f.setAttribute("aria-hidden","true");k.tabIndex=-1}
+    i.src=src;i.alt="";i.loading="lazy";i.onerror=()=>i.remove();
+    k.onclick=()=>apne(n);k.append(i);f.append(k);spor.append(f);
+  })};
+  lagSett(false);lagSett(true);
+  spor.style.setProperty("--tid",Math.max(30,antall*gjenta*7)+"s");           // lavere tall = raskere
+  $("karusell").append(spor);
+}
 
 /* Logoen: starter midt på skjermen i full bredde (samme sted som lasteskjermen),
    og glir gradvis opp til hjørnet og blir mindre når du scroller */
@@ -94,7 +110,10 @@ const knapp=$("menyknapp"),meny=$("meny");
 function veksle(vis){meny.hidden=!vis;knapp.setAttribute("aria-expanded",vis);document.body.classList.toggle("meny-apen",vis)}
 knapp.onclick=()=>veksle(meny.hidden);
 meny.querySelectorAll("a").forEach(a=>a.onclick=()=>veksle(false));
-addEventListener("keydown",e=>{if(e.key==="Escape")veksle(false)});
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){veksle(false);lukk()}
+  if(!lys.hidden){if(e.key==="ArrowLeft")bla(-1);if(e.key==="ArrowRight")bla(1)}
+});
 
 /* Rød prikk */
 const prikk=$("prikk");let px=0,py=0,mx=0,my=0;

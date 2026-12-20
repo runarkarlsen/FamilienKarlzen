@@ -7,7 +7,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--tekst);font-family:var(--font-tekst);font-stretch:100%;line-height:1.3;overflow-x:hidden}
+body{background:var(--bg);color:var(--tekst);font-family:var(--font-tekst);font-stretch:100%;line-height:1.3;overflow-x:hidden;overflow-x:clip}
 a{color:inherit}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 h2,.wide,#logo,#loaderLogo,.fot-logo,.fot-under,.kontaktboks,.fot-hoyre a,#menyknapp+nav a,.band .spor{
@@ -52,8 +52,11 @@ h2{color:var(--aksent);font-size:clamp(2.4rem,6vw,5.5rem);margin-bottom:clamp(2r
 .prosjekter li a{display:block;font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.4rem,8.4vw,9.5rem);line-height:1;text-decoration:none;letter-spacing:-.01em;transition:color .2s}
 .prosjekter li a:hover,.prosjekter li a:focus-visible{color:var(--aksent)}
 #forhandsvisning{position:fixed;width:min(24vw,340px);aspect-ratio:4/5;object-fit:cover;pointer-events:none;z-index:20;transform:translate(-50%,-50%)}
-.spor-karusell{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:1rem}
-.spor-karusell figure{flex:0 0 min(78vw,440px);aspect-ratio:4/5;scroll-snap-align:start;background:#2a2a2a}
+.spor-karusell{overflow:hidden;margin-inline:calc(var(--pad)*-1)}
+.kar-spor{display:flex;width:max-content;animation:rull var(--tid,60s) linear infinite}
+.spor-karusell:hover .kar-spor,body.lys-apen .kar-spor{animation-play-state:paused}
+.spor-karusell figure{flex:none;width:min(62vw,380px);aspect-ratio:4/5;margin-right:1rem;background:#2a2a2a}
+.spor-karusell figure button{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .spor-karusell img{width:100%;height:100%;object-fit:cover;display:block}
 .om p{max-width:60ch;font-size:clamp(1.1rem,1.6vw,1.5rem);margin-bottom:1rem}
 
@@ -91,14 +94,22 @@ footer>*{position:relative}
 @media (prefers-reduced-motion:reduce){.band .spor,.kontaktboks span,#kontaktSirkel svg:first-child{animation:none}html{scroll-behavior:auto}#heroBilder img{transition:none}}
 @media (max-width:700px){#forhandsvisning{display:none}.fot-hoyre{align-items:flex-start;text-align:left}.fot-bunn{align-items:flex-start}}
 
-/* Innholdet har egen bakgrunn, så det dekker det som ligger bak når det glir opp */
+/* Forsiden blir stående stille. Båndet og alt under glir opp over bildene */
+.hero{position:sticky;top:0;z-index:0}
+main,footer{position:relative;z-index:2}
 main{background:var(--bg)}
 
-/* Bildene i albumet: stables. Hvert bilde blir liggende, og det neste glir opp over det */
-body.stabel .spor-karusell{display:block;overflow:visible;padding-bottom:0}
-body.stabel .spor-karusell figure{position:sticky;top:calc(6.2rem + var(--i,0)*14px);flex:none;width:100%;aspect-ratio:auto;height:calc(100svh - 9rem);margin-bottom:12vh;scroll-snap-align:none;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
-body.stabel .spor-karusell figure:last-child{margin-bottom:0}
+/* Kontaktsirkelen skal ikke dekke «Følg oss» og «Personvern» i bunnen */
+.fot-bunn{margin-bottom:calc(clamp(70px,7vw,100px) - 1.8rem)}
+@media (max-width:700px){.fot-bunn{margin-right:0;margin-bottom:5.5rem}}
 
-/* Forsidebildet blir stående (valgfritt) */
-body.hero-stille .hero{position:sticky;top:0}
-body.hero-stille main,body.hero-stille footer{position:relative;z-index:2}
+/* Stor visning av bilde */
+body.lys-apen{overflow:hidden}
+#lysboks{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.92);display:grid;place-items:center}
+#lysboks[hidden]{display:none}
+#lysBilde{max-width:min(94vw,1500px);max-height:88vh;object-fit:contain}
+#lysboks button{position:absolute;background:none;border:0;color:#fff;font:900 2.6rem/1 var(--font-overskrift);padding:1rem;cursor:pointer}
+#lysboks .lukk{top:.6rem;right:.8rem}
+#lysboks .forrige{left:.4rem;top:50%;transform:translateY(-50%)}
+#lysboks .neste{right:.4rem;top:50%;transform:translateY(-50%)}
+@media (prefers-reduced-motion:reduce){.kar-spor{animation:none}.spor-karusell{overflow-x:auto}}
