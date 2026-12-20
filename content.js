@@ -7,7 +7,7 @@ const bilde = n => `images/bilde${n}.jpg`;                       // bilde(3) = i
 const alleBilder = Array.from({length: ANTALL_BILDER}, (_, i) => bilde(i + 1));
 
 const SITE = {
-  navn: "FAMILIENKARLSEN",
+  navn: "FAMILIENKARLZEN",
   epost: "hei@familienkarlsen.no",
   instagram: "https://www.instagram.com/",
 

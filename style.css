@@ -15,7 +15,8 @@ h2,.wide,#logo,#loaderLogo,.fot-logo,.fot-under,.kontaktboks,.fot-hoyre a,#menyk
 
 /* Lasteskjerm */
 #loader{position:fixed;inset:0;background:var(--aksent);display:grid;place-items:center;z-index:100;transition:opacity .5s .5s,visibility 0s 1s}
-#loaderLogo{color:#fff;font-size:clamp(1.4rem,5vw,3.5rem)}
+#loaderLogo{color:#fff;font-size:var(--logo-fs,5vw);white-space:nowrap;opacity:0;line-height:.92}
+body.fit #loaderLogo{opacity:1}
 body.klar #loader{opacity:0;visibility:hidden}
 
 /* Logo: full bredde øverst, krymper til hjørnet ved scrolling (styres av script.js) */

@@ -51,13 +51,18 @@ SITE.karusell.forEach(src=>{
 const logo=$("logo"),pad=()=>parseFloat(getComputedStyle(logo).left);
 let full=1,liten=1,bandH=0;
 function mål(){
+  const bredde=document.documentElement.clientWidth;      // uten rullefelt
   logo.style.transform="none";
-  const w100=logo.getBoundingClientRect().width;            // bredde ved 100px
-  const mål=innerWidth-pad()*2;
-  logo.style.fontSize=(100*mål/w100)+"px";
-  full=mål;
-  liten=Math.min(Math.max(170,innerWidth*.2),300);
+  logo.style.fontSize="100px";                            // alltid mål ved 100px
+  const w100=logo.getBoundingClientRect().width;
+  const maal=bredde-pad()*2;
+  const fs=100*maal/w100;
+  logo.style.fontSize=fs+"px";
+  document.documentElement.style.setProperty("--logo-fs",fs+"px"); // lasteskjermen bruker samme størrelse
+  full=maal;
+  liten=Math.min(Math.max(170,bredde*.2),300);
   bandH=$("bandboks").offsetHeight;
+  document.body.classList.add("fit");
   oppdater();
 }
 function oppdater(){
