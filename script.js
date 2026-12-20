@@ -47,32 +47,40 @@ SITE.karusell.forEach(src=>{
   f.append(i);$("karusell").append(f);
 });
 
-/* Logoen: fyller bredden i starten, krymper til hjørnet ved scrolling */
+/* Logoen: starter midt på skjermen i full bredde (samme sted som lasteskjermen),
+   og glir gradvis opp til hjørnet og blir mindre når du scroller */
 const logo=$("logo"),pad=()=>parseFloat(getComputedStyle(logo).left);
-let full=1,liten=1,bandH=0;
+let full=1,liten=1,bandH=0,hFull=0,senter=0,sistW=0;
 function mål(){
   const bredde=document.documentElement.clientWidth;      // uten rullefelt
   logo.style.transform="none";
   logo.style.fontSize="100px";                            // alltid mål ved 100px
-  const w100=logo.getBoundingClientRect().width;
+  const r=logo.getBoundingClientRect();
   const maal=bredde-pad()*2;
-  const fs=100*maal/w100;
+  const fs=100*maal/r.width;
   logo.style.fontSize=fs+"px";
-  document.documentElement.style.setProperty("--logo-fs",fs+"px"); // lasteskjermen bruker samme størrelse
+  hFull=r.height*fs/100;
   full=maal;
   liten=Math.min(Math.max(170,bredde*.2),300);
   bandH=$("bandboks").offsetHeight;
+  sistW=bredde;
+  document.documentElement.style.setProperty("--logo-fs",fs+"px");   // lasteskjermen bruker samme størrelse
+  plasser();
   document.body.classList.add("fit");
+}
+function plasser(){
+  senter=(innerHeight-hFull)/2;
+  document.documentElement.style.setProperty("--logo-top",senter+"px"); // lasteskjermen bruker samme sted
   oppdater();
 }
 function oppdater(){
   const p=Math.min(1,scrollY/(innerHeight*.75)),e=p*p*(3-2*p);
-  const s=1+(liten/full-1)*e;
-  const topp=innerWidth*.012+16+(e>=1?bandH:e*bandH);
-  logo.style.top=topp+"px";
-  logo.style.transform="scale("+s+")";
+  const slutt=16+bandH;
+  logo.style.top=(senter+(slutt-senter)*e)+"px";
+  logo.style.transform="scale("+(1+(liten/full-1)*e)+")";
 }
-addEventListener("scroll",oppdater,{passive:true});addEventListener("resize",mål);
+addEventListener("scroll",oppdater,{passive:true});
+addEventListener("resize",()=>{document.documentElement.clientWidth!==sistW?mål():plasser()});
 (document.fonts?document.fonts.ready:Promise.resolve()).then(mål);
 
 /* Meny */

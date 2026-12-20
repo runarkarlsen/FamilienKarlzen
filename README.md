@@ -1,4 +1,4 @@
-# FAMILIENKARLSEN
+# FAMILIENKARLZEN
 
 Statisk nettside – ingen bygging nødvendig.
 

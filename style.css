@@ -3,7 +3,7 @@
   /* Superglow bruker Druk Bold Wide (betalt). Archivo i bredeste utgave er det nærmeste gratis alternativet. */
   --font-overskrift:"Archivo",Arial,sans-serif;
   --font-tekst:"Archivo",Arial,sans-serif;
-  --pad:clamp(1rem,2.2vw,2.5rem);
+  --pad:clamp(.8rem,1.6vw,2rem);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -14,8 +14,8 @@ h2,.wide,#logo,#loaderLogo,.fot-logo,.fot-under,.kontaktboks,.fot-hoyre a,#menyk
   font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;line-height:.92;letter-spacing:-.01em}
 
 /* Lasteskjerm */
-#loader{position:fixed;inset:0;background:var(--aksent);display:grid;place-items:center;z-index:100;transition:opacity .5s .5s,visibility 0s 1s}
-#loaderLogo{color:#fff;font-size:var(--logo-fs,5vw);white-space:nowrap;opacity:0;line-height:.92}
+#loader{position:fixed;inset:0;background:var(--aksent);z-index:100;transition:opacity .5s .5s,visibility 0s 1s}
+#loaderLogo{position:absolute;left:var(--pad);top:var(--logo-top,40vh);color:#fff;font-size:var(--logo-fs,6vw);white-space:nowrap;opacity:0}
 body.fit #loaderLogo{opacity:1}
 body.klar #loader{opacity:0;visibility:hidden}
 
