@@ -42,18 +42,42 @@ const SITE = {
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
   ],
-  "band": "HVA VI GJØR",
+  "band": "HVA JEG GJØR",
   "prosjekterTittel": [
     "UTVALGTE",
     "PROSJEKTER"
   ],
   "prosjekter": [
-    { "navn": "SOMMERFERIEN", "lenke": "#", "bilde": "images/bilde5.jpg" },
-    { "navn": "HYTTETUREN", "lenke": "#", "bilde": "images/bilde6.jpg" },
-    { "navn": "JULEAFTEN", "lenke": "#", "bilde": "images/bilde7.jpg" },
-    { "navn": "FJELLTUREN", "lenke": "#", "bilde": "images/bilde8.jpg" },
-    { "navn": "BURSDAGER", "lenke": "#", "bilde": "images/bilde9.jpg" },
-    { "navn": "HVERDAGEN", "lenke": "#", "bilde": "images/bilde10.jpg" }
+    {
+      "navn": "SOMMERFERIEN",
+      "lenke": "#",
+      "bilde": "images/bilde5.jpg"
+    },
+    {
+      "navn": "HYTTETUREN",
+      "lenke": "#",
+      "bilde": "images/bilde6.jpg"
+    },
+    {
+      "navn": "JULEAFTEN",
+      "lenke": "#",
+      "bilde": "images/bilde7.jpg"
+    },
+    {
+      "navn": "FJELLTUREN",
+      "lenke": "#",
+      "bilde": "images/bilde8.jpg"
+    },
+    {
+      "navn": "BURSDAGER",
+      "lenke": "#",
+      "bilde": "images/bilde9.jpg"
+    },
+    {
+      "navn": "HVERDAGEN",
+      "lenke": "#",
+      "bilde": "images/bilde10.jpg"
+    }
   ],
   "karusellTittel": [
     "FAMILIE-",
