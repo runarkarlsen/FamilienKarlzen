@@ -1,0 +1,10 @@
+{
+  "beskrivelse": "Kryptert GitHub-nøkkel for redigeringssiden. Kan ikke leses uten riktig brukernavn og passord.",
+  "eier": "runarkarlsen",
+  "repo": "familienkarlzen",
+  "gren": "main",
+  "salt": "D9Y81rbyI7PQ/yiTyLAaWQ==",
+  "iv": "V4NQgGIjJnPHsL66",
+  "data": "uEYNDcPMlaPyySENyy4LpUaKZ4Nc6Qz/hBDjnsrlH/G/okMOcD3WNBjhxZVGrGEcKuVt8GTrV3ZPchV3jxJ5oJ/Oq9LPlbCHq8RszgQgo16Qc0FfcN6RdZw6SQKC6MDdURjgnL7XkWzLOcEICg==",
+  "oppdatert": "2026-12-21T18:58:15.664Z"
+}
