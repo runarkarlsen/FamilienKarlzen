@@ -235,17 +235,20 @@
   async function lastAlt() {
     settStatus("Henter fra GitHub …");
     try {
-      const [fil, mappe] = await Promise.all([
+      // Henter content.js og en liste over ALLE filer i repoet (også undermapper).
+      // "git/trees … recursive=1" gir hele mappetreet i ett kall.
+      const [fil, tre] = await Promise.all([
         hentFil("content.js"),
-        hentFil("images").catch(e => e.status === 404 ? [] : Promise.reject(e))
+        GitHub(okt, "repos/" + okt.eier + "/" + okt.repo + "/git/trees/" + encodeURIComponent(okt.gren) + "?recursive=1")
       ]);
       innholdSha = fil.sha;
       data = lesInnhold(Base64.tilTekst(fil.content));
 
-      // Bare bildefiler tas med i biblioteket
-      bibliotek = liste(mappe)
-        .filter(f => f.type === "file" && /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(f.name))
-        .map(f => ({ navn: f.name, sti: f.path, sha: f.sha, url: f.download_url }));
+      // Bare bildefiler under images/ tas med i biblioteket
+      bibliotek = liste(tre.tree)
+        .filter(f => f.type === "blob" && f.path.startsWith("images/") && /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(f.path))
+        .map(f => lagBibliotekPost(f.path, f.sha));
+      sorterBibliotek();
 
       tegn();
       settStatus("Alt er lagret", "ok");
@@ -284,12 +287,43 @@
     settStatus("Ulagrede endringer", "ulagret");
   }
 
-  // Adressen til et bilde for forhåndsvisning i redigeringssiden
+  // Adressen til et bilde for forhåndsvisning i redigeringssiden.
+  // Nye/flyttede bilder vises fra minnet til GitHub Pages har publisert dem.
   function bildeUrl(sti) {
     if (!sti) return "";
     if (lokaleBilder[sti]) return lokaleBilder[sti];
-    const b = bibliotek.find(x => x.sti === sti);
-    return b && b.url ? b.url : "../" + sti;
+    return "../" + sti;                       // admin/ ligger én mappe under nettsiden
+  }
+
+  /* ---------- MAPPER ----------
+     images/                 felles bilder (forsiden, familiealbumet …)
+     images/sommerferien/    bilder som bare hører til prosjektet SOMMERFERIEN
+     Mappenavnet lages av prosjektnavnet, på samme måte som adressen til
+     prosjektsiden. Endrer du navnet på et prosjekt, blir gamle bilder
+     liggende i den gamle mappen (det gjør ingenting – de virker likevel). */
+  const mappeFor = sti => sti.slice(0, sti.lastIndexOf("/"));            // "images/a/b.jpg" → "images/a"
+  const prosjektMappe = p => "images/" + (lagSlug(p.navn) || "prosjekt");
+  function lagBibliotekPost(sti, sha) {
+    return { navn: sti.split("/").pop(), sti, sha, mappe: mappeFor(sti) };
+  }
+  // Felles bilder først, deretter mappene i alfabetisk rekkefølge
+  function sorterBibliotek() {
+    bibliotek.sort((a, b) =>
+      (a.mappe === "images" ? 0 : 1) - (b.mappe === "images" ? 0 : 1) ||
+      a.sti.localeCompare(b.sti, "nb", { numeric: true }));
+  }
+  // Pent navn på en mappe
+  function mappeTittel(m) {
+    if (m === "images") return "Felles bilder (images/)";
+    const p = data.prosjekter.find(x => prosjektMappe(x) === m);
+    return (p ? p.navn : m.replace("images/", "")) + " (" + m + "/)";
+  }
+  // Deler en liste med bilder opp i grupper per mappe: [[mappe, [bilder]], …]
+  function grupperEtterMappe(bilder, forst) {
+    const grupper = new Map();
+    if (forst) grupper.set(forst, []);                 // ønsket mappe øverst (f.eks. prosjektets egen)
+    bilder.forEach(b => { if (!grupper.has(b.mappe)) grupper.set(b.mappe, []); grupper.get(b.mappe).push(b); });
+    return [...grupper].filter(([, l]) => l.length);
   }
 
 
@@ -417,7 +451,8 @@
 
   // Viser bildene i en liste med knapper for å flytte og fjerne.
   // obj[nokkel] er listen, f.eks. data.heroBilder eller et prosjekts bilder.
-  function bilderekke(obj, nokkel) {
+  // mappe = hvor nye bilder lastes opp når man trykker «Legg til bilder» her
+  function bilderekke(obj, nokkel, mappe = "images") {
     const boks = el("div", { class: "bilderekke" });
     const tegnRekke = () => {
       const arr = obj[nokkel] = liste(obj[nokkel]);
@@ -434,7 +469,7 @@
             el("button", { type: "button", class: "ikon slett", "aria-label": "Fjern fra listen",
               onclick: () => { arr.splice(i, 1); markerEndret(); tegnRekke(); } }, "✕")))),
         el("button", { type: "button", class: "legg-til",
-          onclick: () => apneVelger({ flere: true, ferdig: stier => {
+          onclick: () => apneVelger({ flere: true, mappe, ferdig: stier => {
             arr.push(...stier); if (stier.length) markerEndret(); tegnRekke();
           } }) }, "+ Legg til bilder"));
     };
@@ -457,7 +492,7 @@
       boks.replaceChildren(
         ...arr.map((p, i) => el("div", { class: "prosjektrad" },
           el("button", { type: "button", class: "velg-bilde", "aria-label": "Velg bilde for " + (p.navn || "prosjektet"),
-            onclick: () => apneVelger({ flere: false, valgt: p.bilde ? [p.bilde] : [], ferdig: stier => {
+            onclick: () => apneVelger({ flere: false, mappe: prosjektMappe(p), valgt: p.bilde ? [p.bilde] : [], ferdig: stier => {
               p.bilde = stier[0] || ""; markerEndret(); tegnListe();
             } }) },
             p.bilde ? el("img", { src: bildeUrl(p.bilde), alt: "" }) : "Velg bilde"),
@@ -480,7 +515,8 @@
               tekstFelt("Undertittel", "undertittel", "f.eks. Sommeren 2025", p),
               avsnittFelt("Tekst på prosjektsiden", "tekst", p)),
             el("h3", {}, "Fotoalbum"),
-            bilderekke(p, "bilder"),
+            el("p", { class: "hjelp" }, "Nye bilder du laster opp her havner i mappen " + prosjektMappe(p) + "/"),
+            bilderekke(p, "bilder", prosjektMappe(p)),
             p.lenke ? el("p", { class: "hjelp" }, "Merk: prosjektet har en ekstern lenke, så prosjektsiden brukes ikke. Tøm lenkefeltet for å bruke den.")
                     : el("p", { class: "hjelp" }, el("a", { href: "../prosjekt.html?p=" + encodeURIComponent(lagSlug(p.navn)), target: "_blank", rel: "noopener" },
                         "Åpne prosjektsiden ↗"), " (viser sist lagrede versjon)")))),
@@ -509,35 +545,123 @@
     return steder;
   }
 
-  // Seksjonen med alle bildene i images/
+  // Seksjonen med alle bildene, gruppert per mappe
   function bibliotekSeksjon() {
-    const rutenett = el("div", { class: "bilderekke" });
+    const grupper = el("div", { class: "mappegrupper" });
     const fremdrift = el("p", { class: "fremdrift", role: "status" });
-    const tegnBibliotek = () => {
-      rutenett.replaceChildren(...bibliotek.map(b => {
-        const steder = brukesI(b.sti);
-        return el("div", { class: "bildekort" },
-          el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" }),
-          el("div", { class: "filnavn", title: b.navn }, b.navn),
-          el("div", { class: "filnavn" }, steder.length ? "Brukes: " + steder.join(", ") : "Ikke i bruk"),
-          bildetekstFelt(b.sti),
-          el("div", { class: "verktoy" },
-            el("span"),
-            el("button", { type: "button", class: "ikon slett", "aria-label": "Slett " + b.navn + " for godt",
-              onclick: () => slettBilde(b) }, "🗑")));
-      }));
-    };
-    tegnBibliotek();
-    return seksjon("Alle bilder", "Alle bildene som ligger i mappen images/. Nye bilder gjøres automatisk mindre (maks 2400 px) så siden laster raskt. Opplastede bilder lagres med en gang.",
-      el("label", { class: "knapp", style: "justify-self:start" }, "+ Last opp bilder",
-        el("input", { type: "file", accept: "image/*", multiple: true, hidden: true,
-          onchange: async e => {
-            await lastOpp([...e.target.files], fremdrift);
-            e.target.value = "";
-            tegn();   // tegn alt på nytt så de nye bildene vises overalt
-          } })),
+
+    // Nedtrekksliste: hvilken mappe nye bilder skal lastes opp til
+    const mapper = ["images", ...data.prosjekter.map(prosjektMappe)];
+    const malMappe = el("select", { "aria-label": "Mappe for nye bilder" },
+      ...[...new Set(mapper)].map(m => el("option", { value: m }, mappeTittel(m))));
+
+    grupper.replaceChildren(...grupperEtterMappe(bibliotek).map(([mappe, bilder]) =>
+      el("div", { class: "mappegruppe" },
+        el("h3", {}, "📁 " + mappeTittel(mappe) + " – " + bilder.length + (bilder.length === 1 ? " bilde" : " bilder")),
+        el("div", { class: "bilderekke" }, ...bilder.map(b => {
+          const steder = brukesI(b.sti);
+          return el("div", { class: "bildekort" },
+            el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" }),
+            el("div", { class: "filnavn", title: b.navn }, b.navn),
+            el("div", { class: "filnavn" }, steder.length ? "Brukes: " + steder.join(", ") : "Ikke i bruk"),
+            bildetekstFelt(b.sti),
+            el("div", { class: "verktoy" },
+              el("span"),
+              el("button", { type: "button", class: "ikon slett", "aria-label": "Slett " + b.navn + " for godt",
+                onclick: () => slettBilde(b) }, "🗑")));
+        })))));
+
+    return seksjon("Alle bilder",
+      "Bildene er sortert i mapper: felles bilder i images/, og hvert prosjekt i sin egen mappe. " +
+      "Nye bilder gjøres automatisk mindre (maks 2400 px), så siden laster raskt. Opplastede bilder lagres med en gang.",
+      el("div", { class: "rad" },
+        el("label", { class: "inline-etikett" }, "Last opp til:", malMappe),
+        el("label", { class: "knapp" }, "+ Last opp bilder",
+          el("input", { type: "file", accept: "image/*", multiple: true, hidden: true,
+            onchange: async e => {
+              await lastOpp([...e.target.files], fremdrift, malMappe.value);
+              e.target.value = "";
+              tegn();   // tegn alt på nytt så de nye bildene vises overalt
+            } })),
+        el("button", { type: "button", class: "knapp", onclick: () => ryddMapper(fremdrift) }, "Rydd: flytt prosjektbilder til egne mapper")),
       fremdrift,
-      rutenett);
+      grupper);
+  }
+
+  // Bytter en bildesti overalt i innholdet (brukes når et bilde flyttes)
+  function byttSti(gammel, ny) {
+    const bytt = s => s === gammel ? ny : s;
+    data.heroBilder = liste(data.heroBilder).map(bytt);
+    data.karusell = liste(data.karusell).map(bytt);
+    data.prosjekter.forEach(p => { p.bilde = bytt(p.bilde); p.bilder = liste(p.bilder).map(bytt); });
+    if (data.bildetekster[gammel]) { data.bildetekster[ny] = data.bildetekster[gammel]; delete data.bildetekster[gammel]; }
+  }
+
+  // Henter en fil fra GitHub som rå bytes (virker også for filer over 1 MB)
+  async function hentRaa(sti) {
+    const svar = await fetch("https://api.github.com/" + repoSti(sti) + "?ref=" + encodeURIComponent(okt.gren), {
+      cache: "no-store",
+      headers: { "Authorization": "Bearer " + okt.token, "Accept": "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28" }
+    });
+    if (!svar.ok) throw new Error("Klarte ikke å hente " + sti + " (feil " + svar.status + ")");
+    return new Uint8Array(await svar.arrayBuffer());
+  }
+
+  /* RYDD OPP: flytter bilder fra images/ til prosjektmappene.
+     Et bilde flyttes bare hvis det brukes av ett eneste prosjekt og ingen
+     andre steder (forsiden, familiealbumet). Bilder som deles blir liggende.
+     Rekkefølgen er trygg:
+       1) kopier bildene til ny mappe
+       2) lagre content.js med de nye stiene
+       3) først da slettes de gamle kopiene
+     Går noe galt underveis, slettes ingenting. */
+  async function ryddMapper(fremdrift) {
+    const flyttes = [];
+    bibliotek.forEach(b => {
+      if (b.mappe !== "images") return;
+      const prosj = data.prosjekter.filter(p => p.bilde === b.sti || liste(p.bilder).includes(b.sti));
+      const andreSteder = liste(data.heroBilder).includes(b.sti) || liste(data.karusell).includes(b.sti);
+      if (prosj.length === 1 && !andreSteder) flyttes.push({ b, mappe: prosjektMappe(prosj[0]) });
+    });
+    if (!flyttes.length) {
+      fremdrift.textContent = "Ingenting å rydde. Bildene i images/ brukes enten flere steder (f.eks. i familiealbumet) eller ikke av noe prosjekt.";
+      return;
+    }
+    let tekst = "Flytte " + flyttes.length + " bilder til prosjektmappene?\n\nBilder som også brukes på forsiden eller i familiealbumet blir liggende i images/.";
+    if (endret) tekst += "\n\nDine ulagrede endringer blir lagret samtidig.";
+    if (!confirm(tekst)) return;
+
+    const ferdige = [];
+    try {
+      for (const [i, { b, mappe }] of flyttes.entries()) {
+        fremdrift.textContent = "Kopierer " + (i + 1) + " av " + flyttes.length + ": " + b.navn + " → " + mappe + "/ …";
+        const bytes = await hentRaa(b.sti);
+        const ext = (b.navn.split(".").pop() || "jpg").toLowerCase();
+        const nySti = mappe + "/" + trygtNavn(b.navn, ext, mappe);
+        const svar = await lagreFil(nySti, Base64.fraBytes(bytes), "Flyttet " + b.navn + " til " + mappe + "/");
+        lokaleBilder[nySti] = URL.createObjectURL(new Blob([bytes]));
+        bibliotek.push(lagBibliotekPost(nySti, svar.content.sha));
+        byttSti(b.sti, nySti);
+        ferdige.push(b);
+      }
+      fremdrift.textContent = "Lagrer innholdet med de nye plasseringene …";
+      markerEndret();
+      await lagre();
+      if (endret) throw new Error("Lagringen feilet, så de gamle bildene er ikke slettet. Prøv «Lagre endringer» igjen.");
+
+      for (const [i, b] of ferdige.entries()) {
+        fremdrift.textContent = "Fjerner gamle kopier " + (i + 1) + " av " + ferdige.length + " …";
+        await slettFil(b.sti, b.sha, "Fjernet gammel kopi av " + b.navn + " (flyttet til prosjektmappe)");
+        bibliotek = bibliotek.filter(x => x !== b);
+      }
+      sorterBibliotek();
+      tegn();
+      settStatus("Ferdig! " + ferdige.length + " bilder er flyttet til prosjektmappene.", "ok");
+    } catch (feil) {
+      sorterBibliotek();
+      tegn();
+      settStatus("Oppryddingen stoppet: " + feil.message, "feil");
+    }
   }
 
   // Sletter et bilde fra GitHub for godt
@@ -574,21 +698,25 @@
     velgerValg = valg;
     valgte = [...(valg.valgt || [])];
     $("velgerTittel").textContent = valg.flere ? "Velg bilder" : "Velg bilde";
+    $("velgerMappe").textContent = "Nye bilder lastes opp til " + (valg.mappe || "images") + "/";
     $("velgerOk").textContent = valg.flere ? "Legg til valgte" : "Bruk valgt bilde";
     tegnVelger();
     $("velger").hidden = false;
     $("velger").querySelector(".lukk").focus();
   }
+  // Bildene vises gruppert per mappe, med prosjektets egen mappe øverst
   function tegnVelger() {
-    $("velgerRutenett").replaceChildren(...bibliotek.map(b =>
-      el("button", { type: "button", class: "valgbart", "aria-pressed": String(valgte.includes(b.sti)),
-        title: b.navn, "aria-label": b.navn,
-        onclick: () => {
-          if (valgte.includes(b.sti)) valgte = valgte.filter(s => s !== b.sti);
-          else valgte = velgerValg.flere ? [...valgte, b.sti] : [b.sti];   // ett bilde om gangen hvis "flere" er false
-          tegnVelger();
-        } },
-        el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" }))));
+    $("velgerRutenett").replaceChildren(...grupperEtterMappe(bibliotek, velgerValg.mappe).flatMap(([mappe, bilder]) => [
+      el("h3", { class: "velger-mappe" }, "📁 " + mappeTittel(mappe)),
+      ...bilder.map(b =>
+        el("button", { type: "button", class: "valgbart", "aria-pressed": String(valgte.includes(b.sti)),
+          title: b.sti, "aria-label": b.navn,
+          onclick: () => {
+            if (valgte.includes(b.sti)) valgte = valgte.filter(s => s !== b.sti);
+            else valgte = velgerValg.flere ? [...valgte, b.sti] : [b.sti];   // ett bilde om gangen hvis "flere" er false
+            tegnVelger();
+          } },
+          el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" })))]));
     if (!bibliotek.length) $("velgerRutenett").append(el("p", { class: "hjelp" }, "Ingen bilder ennå. Last opp noen!"));
   }
   function lukkVelger() { $("velger").hidden = true; velgerValg = null; }
@@ -600,7 +728,7 @@
   $("velgerOpplast").onchange = async e => {
     const fremdrift = el("p", { class: "fremdrift" });
     $("velgerRutenett").before(fremdrift);
-    const nye = await lastOpp([...e.target.files], fremdrift);
+    const nye = await lastOpp([...e.target.files], fremdrift, velgerValg.mappe || "images");
     e.target.value = "";
     // Nyopplastede bilder blir valgt automatisk
     valgte = velgerValg.flere ? [...valgte, ...nye] : (nye.length ? [nye[nye.length - 1]] : valgte);
@@ -642,28 +770,30 @@
   }
 
   // Lager et trygt filnavn: små bokstaver, æøå byttes, mellomrom blir bindestrek
-  function trygtNavn(originalnavn, ext) {
+  // mappe = hvor filen skal ligge (navnet må være unikt i den mappen)
+  function trygtNavn(originalnavn, ext, mappe = "images") {
     const grunn = originalnavn.replace(/\.[^.]+$/, "").toLowerCase()
       .replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a")
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "bilde";
     let navn = grunn + "." + ext, n = 2;
-    while (bibliotek.some(b => b.navn === navn)) navn = grunn + "-" + (n++) + "." + ext;   // unngå like navn
+    while (bibliotek.some(b => b.sti === mappe + "/" + navn)) navn = grunn + "-" + (n++) + "." + ext;   // unngå like navn
     return navn;
   }
 
   // Laster opp flere filer etter hverandre. Returnerer stiene til de nye bildene.
-  async function lastOpp(filer, fremdriftEl) {
+  // mappe = "images" (felles) eller en prosjektmappe, f.eks. "images/sommerferien"
+  async function lastOpp(filer, fremdriftEl, mappe = "images") {
     const nye = [], feil = [];
     for (let i = 0; i < filer.length; i++) {
       const fil = filer[i];
       fremdriftEl.textContent = "Laster opp " + (i + 1) + " av " + filer.length + ": " + fil.name + " …";
       try {
         const { blob, ext } = await komprimer(fil);
-        const navn = trygtNavn(fil.name, ext), sti = "images/" + navn;
+        const navn = trygtNavn(fil.name, ext, mappe), sti = mappe + "/" + navn;
         const b64 = Base64.fraBytes(new Uint8Array(await blob.arrayBuffer()));
-        const svar = await lagreFil(sti, b64, "Lastet opp bilde " + navn);
-        bibliotek.push({ navn, sti, sha: svar.content.sha, url: svar.content.download_url });
+        const svar = await lagreFil(sti, b64, "Lastet opp bilde " + sti);
+        bibliotek.push(lagBibliotekPost(sti, svar.content.sha));
         lokaleBilder[sti] = URL.createObjectURL(blob);   // vis med en gang, uten å vente på GitHub
         nye.push(sti);
       } catch (f) {
@@ -673,7 +803,7 @@
     fremdriftEl.textContent = feil.length
       ? "Ferdig med feil: " + feil.join(" ")
       : (nye.length === 1 ? "1 bilde lastet opp." : nye.length + " bilder lastet opp.");
-    bibliotek.sort((a, b) => a.navn.localeCompare(b.navn, "nb", { numeric: true }));
+    sorterBibliotek();
     return nye;
   }
 

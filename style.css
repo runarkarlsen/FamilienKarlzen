@@ -596,7 +596,7 @@ body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-chan
   .album figure{margin-bottom:.5rem}
 
   /* Karusellbildene: litt mindre enn skjermen, så man ser at det er flere */
-  .spor-karusell figure{width:72vw;margin-right:.6rem}
+  .spor-karusell figure{width:52vw;margin-right:.5rem}   /* ca. to bilder synlige samtidig */
 
   /* Footeren: alt under hverandre i én kolonne, venstrejustert */
   footer{flex-direction:column;gap:1.6rem;padding-bottom:2.6rem}

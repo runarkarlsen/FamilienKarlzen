@@ -120,6 +120,14 @@ code{background:#111;padding:.05rem .3rem}
 .video-forhand video{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
 .rad{display:flex;gap:.5rem;flex-wrap:wrap}
 
+/* Bildebiblioteket gruppert i mapper */
+.mappegrupper{display:grid;gap:1.4rem}
+.mappegruppe{display:grid;gap:.7rem}
+.mappegruppe h3{font-size:.85rem;color:#ddd}
+.inline-etikett{display:flex;align-items:center;gap:.5rem;text-transform:none;letter-spacing:0;font-size:.9rem}
+select{font:inherit;font-size:.95rem;padding:.6rem .7rem;background:#111;color:#fff;border:1px solid var(--kant);min-height:44px}
+.velger-mappe{grid-column:1/-1;font-size:.8rem;color:#ddd;margin-top:.4rem}
+
 /* ---------- Bildevelgeren (vindu) ---------- */
 .vindu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:clamp(0px,2vw,2rem)}
 .vindu-boks{background:var(--kort);border:1px solid var(--kant);width:min(100%,960px);max-height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:.8rem;padding:1rem}

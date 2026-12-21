@@ -13,7 +13,9 @@ Den passer for GitHub Pages og fungerer på PC, nettbrett og mobil.
 | `script.js`          | Får begge sidene til å virke: innhold, bildebytting, karusell, fotoalbum, tekst som glir inn, myk scrolling, meny og innlogging. |
 | `vendor/lenis.min.js`| Ferdig bibliotek for myk scrolling ([Lenis](https://lenis.darkroom.engineering), MIT-lisens). Skal ikke endres. |
 | `content.js`         | **Alt innholdet**: tekst, bilder og prosjekter. Skrives om når du lagrer fra redigeringssiden. |
-| `images/`            | Alle bildene. |
+| `images/`            | Felles bilder (forsiden, familiealbumet). |
+| `images/<prosjekt>/` | Bilder som bare hører til ett prosjekt, f.eks. `images/sommerferien/`. Lages automatisk. |
+| `videos/`            | Video til forsiden (lages når du laster opp en). |
 | `admin/index.html`   | Redigeringssiden (`familienkarlsen.no/admin/`). |
 | `admin/admin.js`     | Logikken i redigeringssiden: skjemaer, opplasting og lagring til GitHub. |
 | `admin/admin.css`    | Utseendet på redigeringssiden. |
@@ -77,6 +79,13 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - Skriver du en adresse i **Ekstern lenke**, går prosjektet dit i stedet for til en egen side.
 - Adressen lages av navnet. Endrer du navnet, endres også adressen.
 
+## Mapper for bilder
+- Laster du opp bilder fra et prosjekts fotoalbum, havner de i prosjektets egen mappe.
+- Under **Alle bilder** velger du mappe i «Last opp til», og bildene vises sortert per mappe.
+- **Rydd: flytt prosjektbilder til egne mapper** flytter bilder som bare ett prosjekt bruker.
+  Bilder som også brukes på forsiden, i familiealbumet eller av andre prosjekter, blir liggende i `images/`.
+  Innholdet lagres før de gamle kopiene slettes, så ingenting blir borte hvis noe går galt.
+
 ## Flere funksjoner (alt styres på redigeringssiden)
 - **Akkurat nå:** En liten boks med pulserende prikk nederst på forsidebildet. Datoen settes automatisk.
 - **Video på forsiden:** Forsiden → Video. MP4, helst under 15 MB (maks 40 MB). Videoen spilles uten lyd i loop.
@@ -100,8 +109,8 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Myk scrolling:** `lerp` i del 12 av `script.js` (lavere tall = mykere).
 - **Tekst som glir inn:** del 12c i `style.css` (fart og forsinkelser).
 - **Parallakse-styrke:** `STYRKE` i del 9b av `script.js`.
-- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=13` i
-  `index.html` og `prosjekt.html` (til `?v=14` osv.). Da henter nettleserne den nye versjonen.
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=14` i
+  `index.html` og `prosjekt.html` (til `?v=15` osv.). Da henter nettleserne den nye versjonen.
 
 ## Teste lokalt
 Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.

@@ -387,7 +387,7 @@ if (karBilder.length) {
   const antall = karBilder.length;
   const spor = lag("div", "kar-spor");
   // Hvor mange ganger bildene må gjentas for å fylle skjermen
-  const bildebredde = Math.min(innerWidth * .72, 380) + 16;
+  const bildebredde = Math.min(innerWidth * (innerWidth < 700 ? .52 : .62), 380) + 16;   // samme bredde som i style.css
   const gjenta = Math.max(1, Math.ceil(innerWidth * 1.2 / (antall * bildebredde)));
 
   // klon=true → kopien skjules for skjermlesere og tastatur

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=13">
+<link rel="stylesheet" href="admin.css?v=14">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
       <h2 id="velgerTittel">Velg bilde</h2>
       <button class="lukk" type="button" aria-label="Lukk">×</button>
     </header>
-    <p class="hjelp">Trykk på bildene du vil bruke. Du kan også laste opp nye.</p>
+    <p class="hjelp">Trykk på bildene du vil bruke. Du kan også laste opp nye. <span id="velgerMappe"></span></p>
     <label class="knapp opplast">+ Last opp nye bilder<input type="file" accept="image/*" multiple hidden id="velgerOpplast"></label>
     <div class="bilderutenett" id="velgerRutenett"></div>
     <footer class="vindu-bunn">
@@ -110,7 +110,7 @@
 </div>
 
 <!-- Skriptene: felles.js (innlogging/kryptering) må lastes først -->
-<script src="felles.js?v=13"></script>
-<script src="admin.js?v=13"></script>
+<script src="felles.js?v=14"></script>
+<script src="admin.js?v=14"></script>
 </body>
 </html>
