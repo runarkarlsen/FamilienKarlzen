@@ -107,7 +107,7 @@ const SITE = {
     "FAMILIE",
     "NETTSTED"
   ],
-  "kontaktBand": "KONTAKT OSS",
-  "folgOss": "FØLG OSS",
+  "kontaktBand": "KONTAKT MEG",
+  "folgOss": "FØLG MEG",
   "personvern": "#"
 };
