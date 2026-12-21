@@ -50,11 +50,10 @@ const SITE = {
   "epost": "hei@familienkarlsen.no",
   "instagram": "https://www.instagram.com/",
   "heroBilder": [
+    "images/1000059180.jpg",
     "images/bilde1.jpg",
     "images/bilde2.jpg",
-    "images/bilde3.jpg",
-    "images/bilde4.jpg",
-    "images/1000059180.jpg"
+    "images/bilde3.jpg"
   ],
   "heroVideo": "",
   "heroTekst": [
@@ -140,7 +139,8 @@ const SITE = {
     "images/bilde7.jpg",
     "images/bilde8.jpg",
     "images/bilde9.jpg",
-    "images/bilde10.jpg"
+    "images/bilde10.jpg",
+    "images/1000059180.jpg"
   ],
   "omTittel": [
     "OM",
