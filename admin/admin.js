@@ -257,7 +257,15 @@
   function lesInnhold(kode) {
     const site = new Function(kode + "\n;return (typeof SITE !== 'undefined') ? SITE : window.SITE;")();
     const d = { ...STANDARD, ...JSON.parse(JSON.stringify(site)) };   // kopi + manglende felt
-    d.prosjekter = liste(d.prosjekter).map(p => ({ navn: p.navn || "", lenke: p.lenke || "#", bilde: p.bilde || "" }));
+    // Hvert prosjekt får alle feltene (nye felt for prosjektsiden legges til hvis de mangler)
+    d.prosjekter = liste(d.prosjekter).map(p => ({
+      navn: p.navn || "",
+      lenke: (p.lenke && p.lenke !== "#") ? p.lenke : "",   // tom = egen prosjektside
+      bilde: p.bilde || "",
+      undertittel: p.undertittel || "",
+      tekst: liste(p.tekst),
+      bilder: liste(p.bilder)
+    }));
     return d;
   }
 
@@ -282,26 +290,29 @@
      Feltene er bundet til data: når du skriver, oppdateres data med en gang.
      ------------------------------------------------------------------- */
 
+  // Alle feltene under kan brukes på hele innholdet (data) eller på ett
+  // prosjekt. "obj" er objektet som skal endres, "nokkel" er feltnavnet.
+
   // Vanlig tekstfelt (én linje)
-  function tekstFelt(etikett, nokkel, hint) {
+  function tekstFelt(etikett, nokkel, hint, obj = data) {
     return el("label", {}, etikett,
-      el("input", { value: data[nokkel] || "", placeholder: hint || "",
-        oninput: e => { data[nokkel] = e.target.value; markerEndret(); } }));
+      el("input", { value: obj[nokkel] || "", placeholder: hint || "",
+        oninput: e => { obj[nokkel] = e.target.value; markerEndret(); } }));
   }
 
   // Tekst med flere linjer, der hver linje blir en egen linje på nettsiden
-  function linjeFelt(etikett, nokkel) {
-    const verdi = liste(data[nokkel]);
+  function linjeFelt(etikett, nokkel, obj = data) {
+    const verdi = liste(obj[nokkel]);
     return el("label", {}, etikett + " (hver linje = ny linje)",
       el("textarea", { value: verdi.join("\n"), rows: Math.max(2, verdi.length),
-        oninput: e => { data[nokkel] = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); markerEndret(); } }));
+        oninput: e => { obj[nokkel] = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); markerEndret(); } }));
   }
 
   // Avsnitt: tom linje mellom hvert avsnitt
-  function avsnittFelt(etikett, nokkel) {
+  function avsnittFelt(etikett, nokkel, obj = data) {
     return el("label", { class: "bred" }, etikett + " (tom linje mellom avsnitt)",
-      el("textarea", { value: liste(data[nokkel]).join("\n\n"), rows: 8,
-        oninput: e => { data[nokkel] = e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); markerEndret(); } }));
+      el("textarea", { value: liste(obj[nokkel]).join("\n\n"), rows: 6,
+        oninput: e => { obj[nokkel] = e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); markerEndret(); } }));
   }
 
   // En seksjon (boks) med overskrift og innhold
@@ -325,7 +336,7 @@
       seksjon("Forsiden", "Bildene bytter automatisk hvert 5. sekund. Bruk brede bilder.",
         el("div", { class: "felter" }, linjeFelt("Tekst nederst på forsiden", "heroTekst")),
         el("h3", {}, "Forsidebilder"),
-        bilderekke("heroBilder")),
+        bilderekke(data, "heroBilder")),
 
       seksjon("Rødt bånd", null,
         el("div", { class: "felter" }, tekstFelt("Tekst i båndet", "band"))),
@@ -336,7 +347,7 @@
 
       seksjon("Familiealbumet (karusellen)", "Bildene glir sakte over skjermen. Bruk pilene for å endre rekkefølgen.",
         el("div", { class: "felter" }, linjeFelt("Overskrift", "karusellTittel")),
-        bilderekke("karusell")),
+        bilderekke(data, "karusell")),
 
       seksjon("Om oss", null,
         el("div", { class: "felter" },
@@ -359,11 +370,12 @@
      8. BILDEREKKER OG PROSJEKTLISTE
      ------------------------------------------------------------------- */
 
-  // Viser bildene i en liste (heroBilder eller karusell) med knapper
-  function bilderekke(nokkel) {
+  // Viser bildene i en liste med knapper for å flytte og fjerne.
+  // obj[nokkel] er listen, f.eks. data.heroBilder eller et prosjekts bilder.
+  function bilderekke(obj, nokkel) {
     const boks = el("div", { class: "bilderekke" });
     const tegnRekke = () => {
-      const arr = data[nokkel] = liste(data[nokkel]);
+      const arr = obj[nokkel] = liste(obj[nokkel]);
       boks.replaceChildren(
         ...arr.map((sti, i) => el("div", { class: "bildekort" },
           el("img", { src: bildeUrl(sti), alt: "", loading: "lazy" }),
@@ -384,7 +396,14 @@
     return boks;
   }
 
-  // Prosjektlisten: navn, lenke og bilde for hvert prosjekt
+  // Samme regel som i script.js: navn → adresse-del ("Hytte-turen" → "hytte-turen")
+  const lagSlug = t => (t || "").toLowerCase()
+    .replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+  // Prosjektlisten: navn, lenke og bilde for hvert prosjekt,
+  // pluss en utvidbar del med innholdet på prosjektsiden
   function prosjektliste() {
     const boks = el("div", { class: "felter", style: "grid-template-columns:1fr" });
     const tegnListe = () => {
@@ -398,18 +417,30 @@
             p.bilde ? el("img", { src: bildeUrl(p.bilde), alt: "" }) : "Velg bilde"),
           el("label", {}, "Navn",
             el("input", { value: p.navn, oninput: e => { p.navn = e.target.value; markerEndret(); } })),
-          el("label", {}, "Lenke (# = ingen)",
-            el("input", { value: p.lenke, oninput: e => { p.lenke = e.target.value; markerEndret(); } })),
+          el("label", {}, "Ekstern lenke (tom = egen prosjektside)",
+            el("input", { value: p.lenke, placeholder: "tom = egen side",
+              oninput: e => { p.lenke = e.target.value.trim(); markerEndret(); } })),
           el("div", { class: "rad-knapper" },
             el("button", { type: "button", class: "ikon", "aria-label": "Flytt opp", disabled: i === 0,
               onclick: () => { flytt(arr, i, i - 1); markerEndret(); tegnListe(); } }, "▲"),
             el("button", { type: "button", class: "ikon", "aria-label": "Flytt ned", disabled: i === arr.length - 1,
               onclick: () => { flytt(arr, i, i + 1); markerEndret(); tegnListe(); } }, "▼"),
             el("button", { type: "button", class: "ikon slett", "aria-label": "Slett prosjektet",
-              onclick: () => { if (confirm("Slette prosjektet «" + (p.navn || "uten navn") + "»?")) { arr.splice(i, 1); markerEndret(); tegnListe(); } } }, "✕")))),
+              onclick: () => { if (confirm("Slette prosjektet «" + (p.navn || "uten navn") + "»?")) { arr.splice(i, 1); markerEndret(); tegnListe(); } } }, "✕")),
+          // Innholdet på prosjektsiden (åpnes ved klikk)
+          el("details", { class: "prosjektside" },
+            el("summary", {}, "Prosjektsiden: undertittel, tekst og fotoalbum (" + liste(p.bilder).length + " bilder)"),
+            el("div", { class: "felter" },
+              tekstFelt("Undertittel", "undertittel", "f.eks. Sommeren 2025", p),
+              avsnittFelt("Tekst på prosjektsiden", "tekst", p)),
+            el("h3", {}, "Fotoalbum"),
+            bilderekke(p, "bilder"),
+            p.lenke ? el("p", { class: "hjelp" }, "Merk: prosjektet har en ekstern lenke, så prosjektsiden brukes ikke. Tøm lenkefeltet for å bruke den.")
+                    : el("p", { class: "hjelp" }, el("a", { href: "../prosjekt.html?p=" + encodeURIComponent(lagSlug(p.navn)), target: "_blank", rel: "noopener" },
+                        "Åpne prosjektsiden ↗"), " (viser sist lagrede versjon)")))),
         el("div", {},
           el("button", { type: "button", class: "knapp",
-            onclick: () => { arr.push({ navn: "NYTT PROSJEKT", lenke: "#", bilde: "" }); markerEndret(); tegnListe(); } }, "+ Nytt prosjekt")));
+            onclick: () => { arr.push({ navn: "NYTT PROSJEKT", lenke: "", bilde: "", undertittel: "", tekst: [], bilder: [] }); markerEndret(); tegnListe(); } }, "+ Nytt prosjekt")));
     };
     tegnListe();
     return boks;
@@ -425,7 +456,10 @@
     const steder = [];
     if (liste(data.heroBilder).includes(sti)) steder.push("forsiden");
     if (liste(data.karusell).includes(sti)) steder.push("familiealbumet");
-    data.prosjekter.forEach(p => { if (p.bilde === sti) steder.push("prosjektet " + p.navn); });
+    data.prosjekter.forEach(p => {
+      if (p.bilde === sti) steder.push("prosjektet " + p.navn);
+      if (liste(p.bilder).includes(sti)) steder.push("albumet til " + p.navn);
+    });
     return steder;
   }
 
@@ -473,7 +507,10 @@
       if (steder.length) {
         data.heroBilder = liste(data.heroBilder).filter(s => s !== b.sti);
         data.karusell = liste(data.karusell).filter(s => s !== b.sti);
-        data.prosjekter.forEach(p => { if (p.bilde === b.sti) p.bilde = ""; });
+        data.prosjekter.forEach(p => {
+          if (p.bilde === b.sti) p.bilde = "";
+          p.bilder = liste(p.bilder).filter(s => s !== b.sti);
+        });
         markerEndret();
       } else if (!endret) settStatus("Bildet er slettet", "ok");
       tegn();
@@ -613,8 +650,15 @@
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
-   prosjekter       Listen med prosjekter. "bilde" vises når musa
-                    holdes over navnet. "lenke" kan være "#" eller en adresse
+   prosjekter       Listen med prosjekter. Hvert prosjekt har:
+                      navn        navnet i listen
+                      bilde       hovedbildet (vises ved hover og øverst
+                                  på prosjektsiden)
+                      lenke       tom = egen prosjektside (prosjekt.html),
+                                  eller en adresse til en annen nettside
+                      undertittel f.eks. "Sommeren 2025"
+                      tekst       avsnittene på prosjektsiden
+                      bilder      fotoalbumet på prosjektsiden
    karusellTittel   Overskriften over bildekarusellen
    karusell         Bildene i karusellen, i rekkefølge
    omTittel         Overskriften "Om oss"

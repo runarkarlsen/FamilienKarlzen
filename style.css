@@ -16,6 +16,9 @@
    10.  Bunnen (footer) med animerte farger
    11.  Kontaktsirkelen og den røde prikken som følger musa
    12.  Innloggingsboksen
+   12b. Myk scrolling (Lenis)
+   12c. Tekst og bilder som glir inn når du scroller
+   12d. Prosjektsiden (prosjekt.html)
    13.  Tilpasning til nettbrett og mobil (responsivt)
    14.  Brukere som har slått av animasjoner
    ===================================================================== */
@@ -399,6 +402,90 @@ body.fot-synlig #kontaktSirkel{opacity:0;visibility:hidden}
 
 
 /* ---------------------------------------------------------------------
+   12b. MYK SCROLLING (Lenis)
+   Lenis (vendor/lenis.min.js) legger klassen "lenis" på <html>.
+   Disse reglene er Lenis sine anbefalte innstillinger.
+   --------------------------------------------------------------------- */
+html.lenis,html.lenis body{height:auto}
+html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv */
+.lenis.lenis-stopped{overflow:clip}             /* ingen scrolling mens meny/bilde er åpent */
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}   /* menyen o.l. scroller for seg selv */
+.lenis.lenis-smooth iframe{pointer-events:none}
+
+
+/* ---------------------------------------------------------------------
+   12c. TEKST OG BILDER SOM GLIR INN
+   script.js legger klassen "vist" på elementene når de kommer inn på
+   skjermen, og "ferdig" litt etterpå når animasjonen er over.
+
+   .avslor        Overskrifter: hver bokstav glir opp fra under linja.
+                  Struktur: .maske (linje) → .ord (klipper) → .bokstav
+   .avslor-linje  Prosjektnavn: "rulles opp" nedenfra, ett og ett.
+   .avslor-fade   Avsnitt og bilder: tones inn og glir litt opp.
+
+   --i er rekkefølgen (0, 1, 2 …) og gir små forsinkelser,
+   så ting kommer etter hverandre i stedet for samtidig.
+   Kurven cubic-bezier(.19,1,.22,1) gir rask start og veldig myk landing.
+   --------------------------------------------------------------------- */
+.avslor .maske{display:block}
+.avslor .ord{
+  display:inline-block;vertical-align:top;white-space:nowrap;
+  overflow:hidden;                              /* skjuler bokstavene til de glir opp */
+  padding:.12em .04em .14em;margin:-.12em -.04em -.14em;   /* plass til Å, Ø og kontur uten å endre linjeavstand */
+}
+.avslor.ferdig .ord{overflow:visible}           /* slipp løs glød/skygge når animasjonen er ferdig */
+.avslor .bokstav{
+  display:inline-block;
+  transform:translateY(118%);
+  transition:transform 1.1s cubic-bezier(.19,1,.22,1);
+  transition-delay:calc(var(--i,0) * 28ms);
+}
+.avslor.vist .bokstav{transform:none}
+/* Teksten på det store bildet øverst: roligere, ord for ord */
+#heroTekst .bokstav{transition-duration:1.3s;transition-delay:calc(var(--i,0) * 90ms + .25s)}
+
+.avslor-linje{
+  clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%);   /* helt "lukket" nederst */
+  transform:translateY(35%);
+  transition:clip-path 1.1s cubic-bezier(.19,1,.22,1),transform 1.1s cubic-bezier(.19,1,.22,1);
+  transition-delay:calc(var(--i,0) * 90ms);
+}
+.avslor-linje.vist{clip-path:polygon(-5% -30%,105% -30%,105% 130%,-5% 130%);transform:none}
+.avslor-linje.ferdig{clip-path:none}
+
+.avslor-fade{
+  opacity:0;transform:translateY(40px);
+  transition:opacity 1s ease,transform 1.2s cubic-bezier(.19,1,.22,1);
+  transition-delay:calc(var(--i,0) * 110ms);
+}
+.avslor-fade.vist{opacity:1;transform:none}
+
+
+/* ---------------------------------------------------------------------
+   12d. PROSJEKTSIDEN (prosjekt.html)
+   --------------------------------------------------------------------- */
+.prosjekt-intro{padding-top:clamp(6rem,14vw,12rem)!important}   /* plass til den krympede logoen */
+/* Samme størrelse som prosjektlisten, så lange navn får plass på én linje */
+.prosjekt-intro h2{margin-bottom:.3em;font-size:clamp(1.7rem,8.4vw,9.5rem)}
+.tilbake{display:inline-block;margin-bottom:clamp(1.5rem,3vw,2.5rem);font-weight:700;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
+.tilbake:hover{color:var(--aksent)}
+.undertittel{color:#bdbdbd;font-size:clamp(.95rem,1.4vw,1.25rem);letter-spacing:.2em;text-transform:uppercase;margin-bottom:clamp(1.5rem,3vw,2.5rem)}
+.undertittel:empty{display:none}
+
+/* Fotoalbumet: CSS-kolonner gir en "murvegg" der bildene beholder formen sin */
+.album-seksjon{padding-top:0!important}
+.album{columns:3 280px;column-gap:1rem}
+.album figure{break-inside:avoid;margin-bottom:1rem;background:#2a2a2a}
+.album button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
+.album img{width:100%;height:auto;display:block;transition:transform .9s cubic-bezier(.19,1,.22,1)}
+.album button:hover img{transform:scale(1.04)}   /* zoomer litt inn ved hover */
+
+/* Neste prosjekt */
+.prosjekter.neste{padding-top:clamp(3rem,6vw,6rem)}
+.neste-etikett{color:#bdbdbd;font-weight:700;font-size:.85rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.8rem}
+
+
+/* ---------------------------------------------------------------------
    13. RESPONSIVT – NETTBRETT OG MOBIL
    @media (max-width: X) betyr "bruk dette bare når skjermen er
    smalere enn X". Reglene her overstyrer reglene lenger opp.
@@ -422,7 +509,11 @@ body.fot-synlig #kontaktSirkel{opacity:0;visibility:hidden}
   #forhandsvisning{display:none}
 
   /* Prosjektnavnene litt mindre, så lange navn får plass på én linje */
-  .prosjekter li a{font-size:7.4vw}
+  .prosjekter li a,.prosjekt-intro h2{font-size:7.4vw}
+
+  /* Fotoalbumet: to kolonner, litt mindre mellomrom */
+  .album{columns:2;column-gap:.5rem}
+  .album figure{margin-bottom:.5rem}
 
   /* Karusellbildene: litt mindre enn skjermen, så man ser at det er flere */
   .spor-karusell figure{width:72vw;margin-right:.6rem}
@@ -451,5 +542,6 @@ body.fot-synlig #kontaktSirkel{opacity:0;visibility:hidden}
   html{scroll-behavior:auto}
   .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after,.prosjekter li a::before{animation:none}
   .spor-karusell{overflow-x:auto}   /* karusellen kan scrolles manuelt i stedet */
+  .avslor .bokstav,.avslor-linje,.avslor-fade{transition:none}
   #heroBilder img{transition:none}
 }

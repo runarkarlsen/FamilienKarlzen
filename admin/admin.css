@@ -99,6 +99,11 @@ code{background:#111;padding:.05rem .3rem}
 .prosjektrad .velg-bilde img{width:100%;height:100%;object-fit:cover;display:block}
 .prosjektrad .rad-knapper{display:flex;gap:4px}
 
+/* Den utvidbare delen med innholdet på prosjektsiden */
+.prosjektside{grid-column:1/-1;background:#181818;border:1px solid var(--kant);padding:.7rem .9rem}
+.prosjektside[open]{display:grid;gap:.9rem}
+.prosjektside summary{font-size:.9rem}
+
 /* ---------- Bildevelgeren (vindu) ---------- */
 .vindu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:clamp(0px,2vw,2rem)}
 .vindu-boks{background:var(--kort);border:1px solid var(--kant);width:min(100%,960px);max-height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:.8rem;padding:1rem}

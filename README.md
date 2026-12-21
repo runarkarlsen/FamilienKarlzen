@@ -7,9 +7,11 @@ Den passer for GitHub Pages og fungerer på PC, nettbrett og mobil.
 
 | Fil / mappe          | Hva den gjør |
 |----------------------|--------------|
-| `index.html`         | Skjelettet til siden (boksene). Tekst og bilder fylles inn automatisk. |
+| `index.html`         | Forsiden (skjelettet). Tekst og bilder fylles inn automatisk. |
+| `prosjekt.html`      | Én side per prosjekt: `prosjekt.html?p=sommerferien`. Samme fil for alle prosjektene. |
 | `style.css`          | Hele utseendet: farger, fonter, animasjoner og tilpasning til mobil. Nummererte deler. |
-| `script.js`          | Får siden til å virke: fyller inn innhold, bildebytting, karusell, meny og innlogging. |
+| `script.js`          | Får begge sidene til å virke: innhold, bildebytting, karusell, fotoalbum, tekst som glir inn, myk scrolling, meny og innlogging. |
+| `vendor/lenis.min.js`| Ferdig bibliotek for myk scrolling ([Lenis](https://lenis.darkroom.engineering), MIT-lisens). Skal ikke endres. |
 | `content.js`         | **Alt innholdet**: tekst, bilder og prosjekter. Skrives om når du lagrer fra redigeringssiden. |
 | `images/`            | Alle bildene. |
 | `admin/index.html`   | Redigeringssiden (`familienkarlsen.no/admin/`). |
@@ -66,6 +68,15 @@ Etter at du har lagret, bygger GitHub Pages siden på nytt. Endringene vises ett
 
 ---
 
+## Prosjektsidene
+Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssiden:
+**Prosjekter → «Prosjektsiden: undertittel, tekst og fotoalbum»**.
+- Øverst vises hovedbildet og albumbildene, som bytter på samme måte som på forsiden.
+- Under kommer undertittel, tekst og fotoalbum. Klikk på et bilde for å se det stort.
+- Nederst er det en lenke til neste prosjekt.
+- Skriver du en adresse i **Ekstern lenke**, går prosjektet dit i stedet for til en egen side.
+- Adressen lages av navnet. Endrer du navnet, endres også adressen.
+
 ## Endre ting for hånd
 
 - **Tekst og bilder:** `content.js`. Øverst i filen står hva hvert felt betyr.
@@ -74,8 +85,10 @@ Etter at du har lagret, bygger GitHub Pages siden på nytt. Endringene vises ett
   - `--fot-fart` styrer farten (høyere tall = roligere).
   - Fargene står i `repeating-linear-gradient`.
 - **Font:** `--font-overskrift` i `style.css` og lenken til Google Fonts i `index.html`.
-- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=10` i
-  `index.html` (til `?v=11` osv.). Da henter nettleserne den nye versjonen.
+- **Myk scrolling:** `lerp` i del 12 av `script.js` (lavere tall = mykere).
+- **Tekst som glir inn:** del 12c i `style.css` (fart og forsinkelser).
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=12` i
+  `index.html` og `prosjekt.html` (til `?v=13` osv.). Da henter nettleserne den nye versjonen.
 
 ## Teste lokalt
 Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.

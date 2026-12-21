@@ -1,20 +1,30 @@
 /* =====================================================================
    SCRIPT.JS – får nettsiden til å fungere
    ---------------------------------------------------------------------
-   Denne filen leser innholdet fra content.js (objektet SITE) og fyller
-   det inn i boksene i index.html. Den styrer også alt som beveger seg.
+   Samme fil brukes på to sider:
+     - forsiden        (index.html,    <body data-side="forside">)
+     - prosjektsidene  (prosjekt.html, <body data-side="prosjekt">)
+   Hver del sjekker selv om den hører hjemme på siden som er åpen.
+
+   Innholdet kommer fra content.js (objektet SITE).
 
    Delene i filen:
-    1. Små hjelpefunksjoner
-    2. Fyll inn tekst fra content.js
-    3. Forsidebilder som bytter
-    4. Prosjektlisten og bildet som følger musa
-    5. Bildekarusellen og lysboksen (stort bilde)
-    6. Logoen som krymper når man scroller
-    7. Hamburgermenyen og tastatur
-    8. Den røde prikken som følger musa
-    9. Innlogging
-   10. Når siden er ferdig lastet
+    1. Hjelpefunksjoner
+    2. Hvilken side er dette?
+    3. Felles tekst (logo, bånd, bunnen)
+    4. Innhold på forsiden
+    5. Innhold på prosjektsiden
+    6. Store bilder som bytter (øverst på siden)
+    7. Prosjektlister og bildet som følger musa
+    8. Lysboks (bilde i stor størrelse)
+    9. Bildekarusell (forsiden) og fotoalbum (prosjektsiden)
+   10. Tekst som glir inn når du scroller
+   11. Logoen som krymper når man scroller
+   12. Myk scrolling (Lenis)
+   13. Hamburgermenyen, Hjem-knappen og tastatur
+   14. Den røde prikken og kontaktsirkelen
+   15. Innlogging
+   16. Når siden er ferdig lastet
    ===================================================================== */
 
 
@@ -28,8 +38,16 @@ const $ = id => document.getElementById(id);
 // Sikrer at noe alltid er en liste, også om feltet mangler i content.js
 const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
 
-// Setter inn en liste med tekstlinjer i et element, med linjeskift mellom.
-// textContent brukes (ikke innerHTML), så tekst aldri kan tolkes som kode.
+// Lager et element med en CSS-klasse og (valgfritt) tekst
+function lag(tag, klasse, tekst) {
+  const e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (tekst !== undefined) e.textContent = tekst;
+  return e;
+}
+
+// Setter inn tekstlinjer med linjeskift mellom (uten animasjon).
+// textContent brukes, så tekst aldri kan tolkes som kode.
 const linjer = (el, arr) => {
   el.innerHTML = "";
   liste(arr).forEach((t, i) => {
@@ -41,33 +59,47 @@ const linjer = (el, arr) => {
 // Gjentar en tekst n ganger med " • " imellom (brukes i rullende bånd)
 const rep = (t, n) => (t + " • ").repeat(n);
 
-// Tittelen i nettleserfanen
-document.title = SITE.navn;
+// Gjør et prosjektnavn om til en trygg adresse-del:
+// "Sommerferien på Sørlandet" → "sommerferien-pa-sorlandet"
+const lagSlug = t => (t || "").toLowerCase()
+  .replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+// Hvor skal et prosjekt lenke? Tom lenke eller "#" = egen prosjektside.
+// Står det en vanlig adresse (https://…), brukes den i stedet.
+const prosjektLenke = p =>
+  (!p.lenke || p.lenke === "#") ? "prosjekt.html?p=" + encodeURIComponent(lagSlug(p.navn)) : p.lenke;
+
+// Skal vi spare på bevegelse? (innstilling i operativsystemet)
+const ROLIG = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
 /* ---------------------------------------------------------------------
-   2. FYLL INN TEKST FRA CONTENT.JS
+   2. HVILKEN SIDE ER DETTE?
    --------------------------------------------------------------------- */
+const SIDE = document.body.dataset.side || "forside";
+const PROSJEKTER = liste(SITE.prosjekter);
+
+// På prosjektsiden: finn prosjektet fra adressen (?p=sommerferien)
+let prosjekt = null, prosjektNr = -1;
+if (SIDE === "prosjekt") {
+  const onsket = new URLSearchParams(location.search).get("p") || "";
+  prosjektNr = PROSJEKTER.findIndex(p => lagSlug(p.navn) === onsket);
+  prosjekt = PROSJEKTER[prosjektNr] || null;
+}
+
+
+/* ---------------------------------------------------------------------
+   3. FELLES TEKST (begge sider)
+   --------------------------------------------------------------------- */
+document.title = prosjekt ? prosjekt.navn + " – " + SITE.navn : SITE.navn;
+
 $("logo").textContent = SITE.navn;
 $("loaderLogo").textContent = SITE.navn;
 $("fotLogo").textContent = SITE.navn;
 $("kopiNavn").textContent = SITE.navn;
-
-linjer($("heroTekst"), SITE.heroTekst);
-linjer($("prosjekterTittel"), SITE.prosjekterTittel);
-linjer($("karusellTittel"), SITE.karusellTittel);
-linjer($("omTittel"), SITE.omTittel);
-linjer($("fotUnder"), SITE.fotUndertittel);
-
-// Hvert element i omTekst blir et eget avsnitt <p>
-liste(SITE.omTekst).forEach(t => {
-  const p = document.createElement("p");
-  p.textContent = t;
-  $("omTekst").append(p);
-});
-
-// Årstallet i bunnen oppdateres automatisk
-$("aar").textContent = new Date().getFullYear();
+$("aar").textContent = new Date().getFullYear();     // årstallet oppdateres automatisk
 
 // Lenker i bunnen
 $("insta").href = SITE.instagram || "#";
@@ -77,19 +109,91 @@ $("epost").href = "mailto:" + SITE.epost;
 $("epost").textContent = SITE.epost;
 $("kontaktboks").href = "mailto:" + SITE.epost;
 
-// Rullende tekster. Teksten står to ganger, så løkken blir sømløs (se style.css del 6)
-$("band").textContent = rep(SITE.band, 10) + rep(SITE.band, 10);
+// Rullende tekster. Teksten står to ganger, så løkken blir sømløs (style.css del 6).
+// På prosjektsiden viser båndet prosjektnavnet.
+const bandTekst = prosjekt ? prosjekt.navn : SITE.band;
+$("band").textContent = rep(bandTekst, 10) + rep(bandTekst, 10);
 $("kontaktBand").textContent = rep(SITE.kontaktBand, 8);
 $("sirkelTekst").textContent = (SITE.kontaktBand + " • ").repeat(2);
 
 
 /* ---------------------------------------------------------------------
-   3. FORSIDEBILDER SOM BYTTER
+   4. INNHOLD PÅ FORSIDEN
+   Overskriftene settes med settTittel() (se del 10), slik at bokstavene
+   kan gli inn én etter én.
+   --------------------------------------------------------------------- */
+let storeBilder = [];          // bildene som bytter øverst på siden
+let heroLinjer = [];           // teksten nederst på det store bildet
+
+if (SIDE === "forside") {
+  storeBilder = liste(SITE.heroBilder);
+  heroLinjer = liste(SITE.heroTekst);
+  settTittel($("prosjekterTittel"), SITE.prosjekterTittel);
+  settTittel($("karusellTittel"), SITE.karusellTittel);
+  settTittel($("omTittel"), SITE.omTittel);
+
+  // Hvert element i omTekst blir et eget avsnitt som glir inn
+  liste(SITE.omTekst).forEach((t, i) => {
+    const p = lag("p", "avslor-fade", t);
+    p.style.setProperty("--i", i);
+    $("omTekst").append(p);
+  });
+}
+
+
+/* ---------------------------------------------------------------------
+   5. INNHOLD PÅ PROSJEKTSIDEN
+   Store bilder øverst = prosjektets hovedbilde + albumbildene.
+   Under: undertittel, tekst, fotoalbum og lenke til neste prosjekt.
+   --------------------------------------------------------------------- */
+if (SIDE === "prosjekt") {
+  if (!prosjekt) {
+    // Fant ikke prosjektet (feil adresse, eller navnet er endret)
+    heroLinjer = ["FANT IKKE", "PROSJEKTET"];
+    $("prosjektTekst").append(lag("p", "", "Prosjektet finnes ikke lenger, eller har fått nytt navn."));
+    $("albumSeksjon").hidden = true;
+  } else {
+    // Hovedbildet først, deretter albumbildene (uten duplikater), maks 6 på toppen
+    storeBilder = [...new Set([prosjekt.bilde, ...liste(prosjekt.bilder)].filter(Boolean))].slice(0, 6);
+    heroLinjer = [prosjekt.navn, prosjekt.undertittel].filter(Boolean);
+
+    settTittel($("prosjektTittel"), [prosjekt.navn]);
+    if (prosjekt.undertittel) $("prosjektUndertittel").textContent = prosjekt.undertittel;
+
+    // Teksten: ett avsnitt per element
+    liste(prosjekt.tekst).forEach((t, i) => {
+      const p = lag("p", "avslor-fade", t);
+      p.style.setProperty("--i", i);
+      $("prosjektTekst").append(p);
+    });
+
+    // Fotoalbumet vises bare hvis det finnes bilder
+    if (!liste(prosjekt.bilder).length) $("albumSeksjon").hidden = true;
+
+    // Neste prosjekt (etter det siste kommer det første igjen)
+    if (PROSJEKTER.length > 1) {
+      const neste = PROSJEKTER[(prosjektNr + 1) % PROSJEKTER.length];
+      lagProsjektliste($("nesteListe"), [neste]);
+    } else {
+      $("nesteSeksjon").hidden = true;
+    }
+  }
+}
+
+// Den røde teksten i bunnen glir også inn (begge sider)
+settTittel($("fotUnder"), SITE.fotUndertittel);
+
+// Teksten nederst på det store bildet (glir inn ord for ord)
+settTittel($("heroTekst"), heroLinjer, { bokstaver: false });
+
+
+/* ---------------------------------------------------------------------
+   6. STORE BILDER SOM BYTTER (øverst på begge sider)
    Alle bildene legges oppå hverandre. Hvert 5. sekund flyttes klassen
    "synlig" til neste bilde, og CSS tar seg av den myke overgangen.
    --------------------------------------------------------------------- */
 const hb = $("heroBilder");
-liste(SITE.heroBilder).forEach(s => {
+storeBilder.forEach(s => {
   const i = new Image();
   i.src = s; i.alt = "";
   i.onerror = () => i.remove();         // bilder som ikke finnes fjernes
@@ -108,18 +212,18 @@ setInterval(bytt, 5000);                     // 5000 ms = 5 sekunder
 
 
 /* ---------------------------------------------------------------------
-   4. PROSJEKTLISTEN OG BILDET SOM FØLGER MUSA
+   7. PROSJEKTLISTER OG BILDET SOM FØLGER MUSA
    Når musa holdes over et prosjektnavn vises bildet oppe til høyre for
    pekeren. Tre ekstra kopier henger etter med ulik fart.
    (Skjules på mobil/nettbrett i style.css, siden det ikke finnes mus der.)
    --------------------------------------------------------------------- */
 const fh = $("forhandsvisning"),
       hoved = fh.querySelector(".hoved"),
-      lag = [hoved, fh.querySelector(".sp1"), fh.querySelector(".sp2"), fh.querySelector(".sp3")],
-      fart = [.28, .17, .11, .07];            // lavere tall = henger mer etter
-const pos = lag.map(() => ({ x: 0, y: 0 }));  // nåværende posisjon for hvert lag
-let cx = 0, cy = 0, vis = false;              // musas posisjon og om bildet vises
-const OFFSET_X = 22, OFFSET_Y = 20;           // avstand fra pekeren
+      lagene = [hoved, fh.querySelector(".sp1"), fh.querySelector(".sp2"), fh.querySelector(".sp3")],
+      fart = [.28, .17, .11, .07];               // lavere tall = henger mer etter
+const pos = lagene.map(() => ({ x: 0, y: 0 }));  // nåværende posisjon for hvert lag
+let cx = 0, cy = 0, vis = false;                 // musas posisjon og om bildet vises
+const OFFSET_X = 22, OFFSET_Y = 20;              // avstand fra pekeren
 
 addEventListener("mousemove", e => { cx = e.clientX; cy = e.clientY; });
 
@@ -129,7 +233,7 @@ function maal() { return { x: cx + OFFSET_X, y: cy - hoved.offsetHeight - OFFSET
 function visBilde(src, e) {
   cx = e.clientX; cy = e.clientY;
   hoved.src = src;
-  lag.slice(1).forEach(l => l.style.backgroundImage = "url('" + src + "')");
+  lagene.slice(1).forEach(l => l.style.backgroundImage = "url('" + src + "')");
   const m = maal();
   // Kopiene starter litt unna og "trekkes inn" mot hovedbildet
   pos.forEach((p, i) => { p.x = m.x + i * 70; p.y = m.y + i * 55; });
@@ -147,46 +251,60 @@ function skjulBilde() { fh.classList.remove("synlig"); vis = false; }
       const t = i ? pos[i - 1] : m;
       p.x += (t.x - p.x) * fart[i];
       p.y += (t.y - p.y) * fart[i];
-      lag[i].style.transform = "translate(" + p.x + "px," + p.y + "px)";
+      lagene[i].style.transform = "translate(" + p.x + "px," + p.y + "px)";
     });
   }
   requestAnimationFrame(f);
 })();
+// Skjul bildet når man scroller (ellers kan det bli hengende igjen)
+addEventListener("scroll", () => { if (vis) skjulBilde(); }, { passive: true });
 
-// Lager én lenke per prosjekt i content.js
-liste(SITE.prosjekter).forEach(p => {
-  const li = document.createElement("li"), a = document.createElement("a");
-  a.href = p.lenke || "#";
-  a.textContent = p.navn;
-  a.dataset.text = p.navn;                  // brukes av CSS (::before/::after) til konturen
-  if (p.bilde) {
-    a.addEventListener("mouseenter", e => visBilde(p.bilde, e));
-    a.addEventListener("mouseleave", skjulBilde);
-  }
-  li.append(a);
-  $("prosjektListe").append(li);
-});
+// Lager én stor lenke per prosjekt i en <ul>.
+// Lenkene glir inn én etter én (klassen "avslor-linje", se style.css del 10).
+function lagProsjektliste(ul, prosjekter) {
+  prosjekter.forEach((p, i) => {
+    const li = lag("li"), a = lag("a", "avslor-linje", p.navn);
+    a.href = prosjektLenke(p);
+    if (/^https?:/.test(a.href) && !a.href.startsWith(location.origin)) { a.target = "_blank"; a.rel = "noopener"; }
+    a.dataset.text = p.navn;                 // brukes av CSS (::before/::after) til konturen
+    a.style.setProperty("--i", i);           // rekkefølge for animasjonen
+    if (p.bilde) {
+      a.addEventListener("mouseenter", e => visBilde(p.bilde, e));
+      a.addEventListener("mouseleave", skjulBilde);
+    }
+    li.append(a);
+    ul.append(li);
+  });
+}
+if (SIDE === "forside") lagProsjektliste($("prosjektListe"), PROSJEKTER);
 
 
 /* ---------------------------------------------------------------------
-   5. BILDEKARUSELL OG LYSBOKS
-   Bildene settes på rad to ganger etter hverandre. Raden flyttes -50 %
-   i en evig løkke (se style.css). Klikk på et bilde åpner det stort.
+   8. LYSBOKS (bilde i stor størrelse)
+   apne(bilder, n) åpner bilde nr. n fra en liste med bilder.
    --------------------------------------------------------------------- */
-const karBilder = liste(SITE.karusell);
 const lys = $("lysboks"), lysBilde = $("lysBilde");
-let naa = 0;                                // bildet som vises i lysboksen nå
-const antall = karBilder.length;
+let lysListe = [], naa = 0;          // bildene i lysboksen og hvilket som vises
 
-function apne(n) {
-  naa = n;
-  lysBilde.src = karBilder[naa];
+function apne(bilder, n) {
+  lysListe = bilder; naa = n;
+  lysBilde.src = lysListe[naa];
   lys.hidden = false;
   document.body.classList.add("lys-apen");
+  stoppScroll(true);
   lys.querySelector(".lukk").focus();
 }
-function lukk() { lys.hidden = true; document.body.classList.remove("lys-apen"); }
-function bla(d) { naa = (naa + d + antall) % antall; lysBilde.src = karBilder[naa]; }
+function lukk() {
+  if (lys.hidden) return;
+  lys.hidden = true;
+  document.body.classList.remove("lys-apen");
+  stoppScroll(false);
+}
+function bla(d) {
+  if (!lysListe.length) return;
+  naa = (naa + d + lysListe.length) % lysListe.length;
+  lysBilde.src = lysListe[naa];
+}
 
 // Ett klikk-lytter for hele lysboksen: finner ut hva som ble klikket
 lys.addEventListener("click", e => {
@@ -195,7 +313,7 @@ lys.addEventListener("click", e => {
   else if (e.target.classList.contains("neste")) bla(1);
 });
 
-// Sveip til siden på mobil for å bla i lysboksen
+// Sveip til siden på mobil for å bla
 let sveipStart = null;
 lys.addEventListener("touchstart", e => { sveipStart = e.touches[0].clientX; }, { passive: true });
 lys.addEventListener("touchend", e => {
@@ -205,9 +323,17 @@ lys.addEventListener("touchend", e => {
   sveipStart = null;
 });
 
-if (antall) {
-  const spor = document.createElement("div");
-  spor.className = "kar-spor";
+
+/* ---------------------------------------------------------------------
+   9. BILDEKARUSELL (forsiden) OG FOTOALBUM (prosjektsiden)
+   --------------------------------------------------------------------- */
+
+// Karusellen: bildene på rad to ganger etter hverandre. Raden flyttes
+// -50 % i en evig løkke (se style.css). Klikk åpner bildet stort.
+const karBilder = SIDE === "forside" ? liste(SITE.karusell) : [];
+if (karBilder.length) {
+  const antall = karBilder.length;
+  const spor = lag("div", "kar-spor");
   // Hvor mange ganger bildene må gjentas for å fylle skjermen
   const bildebredde = Math.min(innerWidth * .72, 380) + 16;
   const gjenta = Math.max(1, Math.ceil(innerWidth * 1.2 / (antall * bildebredde)));
@@ -215,15 +341,13 @@ if (antall) {
   // klon=true → kopien skjules for skjermlesere og tastatur
   const lagSett = klon => {
     for (let r = 0; r < gjenta; r++) karBilder.forEach((src, n) => {
-      const f = document.createElement("figure"),
-            k = document.createElement("button"),
-            i = new Image();
+      const f = lag("figure"), k = lag("button"), i = new Image();
       k.type = "button";
       k.setAttribute("aria-label", "Åpne bilde " + (n + 1) + " stort");
       if (klon) { f.setAttribute("aria-hidden", "true"); k.tabIndex = -1; }
       i.src = src; i.alt = ""; i.loading = "lazy";  // lazy = lastes først når det trengs
       i.onerror = () => i.remove();
-      k.onclick = () => apne(n);
+      k.onclick = () => apne(karBilder, n);
       k.append(i); f.append(k); spor.append(f);
     });
   };
@@ -232,11 +356,99 @@ if (antall) {
   // Farten avhenger av antall bilder, så hvert bilde ruller like fort
   spor.style.setProperty("--tid", Math.max(30, antall * gjenta * 7) + "s");   // lavere tall = raskere
   $("karusell").append(spor);
+  $("karusell").classList.add("avslor-fade");
+}
+
+// Fotoalbumet: bildene i kolonner (som en murvegg). Klikk åpner stort.
+if (prosjekt) {
+  const album = liste(prosjekt.bilder);
+  album.forEach((src, n) => {
+    const f = lag("figure", "avslor-fade"), k = lag("button"), i = new Image();
+    k.type = "button";
+    k.setAttribute("aria-label", "Åpne bilde " + (n + 1) + " stort");
+    i.src = src; i.alt = ""; i.loading = "lazy";
+    i.onerror = () => f.remove();
+    f.style.setProperty("--i", n % 3);         // små forsinkelser så de ikke kommer helt samtidig
+    k.onclick = () => apne(album, n);
+    k.append(i); f.append(k);
+    $("album").append(f);
+  });
 }
 
 
 /* ---------------------------------------------------------------------
-   6. LOGOEN SOM KRYMPER NÅR MAN SCROLLER
+   10. TEKST SOM GLIR INN NÅR DU SCROLLER
+   - settTittel() deler en overskrift opp i linjer og bokstaver.
+     Hver bokstav ligger i en "maske" og glir opp fra under linja.
+   - Elementer med klassen "avslor", "avslor-linje" eller "avslor-fade"
+     får klassen "vist" når de kommer inn på skjermen, og CSS gjør
+     resten (style.css del 10b).
+   --------------------------------------------------------------------- */
+
+// valg.bokstaver=false → hele ord glir inn i stedet for enkeltbokstaver.
+// (Ingenting glir inn før lasteskjermen er borte – se del 16.)
+function settTittel(el, arr, valg = {}) {
+  const linjeListe = liste(arr).map(String);
+  el.innerHTML = "";
+  el.setAttribute("aria-label", linjeListe.join(" "));   // skjermlesere leser hele teksten
+  el.classList.add("avslor");
+  let n = 0;                                              // teller for forsinkelse
+  // Struktur: linje (.maske) → ord (.ord, klipper bort det som er utenfor) → bokstav (.bokstav, glir opp)
+  // Hvert ord har sin egen "maske", så lange linjer kan brytes pent på mobil.
+  linjeListe.forEach((tekst, li) => {
+    const linje = lag("span", "maske");
+    linje.setAttribute("aria-hidden", "true");
+    tekst.split(" ").filter(Boolean).forEach((ord, oi) => {
+      if (oi) linje.append(" ");                          // vanlig mellomrom = linjen kan brytes her
+      const ordBoks = lag("span", "ord");
+      if (valg.bokstaver === false) {
+        const b = lag("span", "bokstav", ord);            // hele ordet glir inn samlet
+        b.style.setProperty("--i", li * 4 + oi);
+        ordBoks.append(b);
+      } else {
+        [...ord].forEach(tegn => {
+          const b = lag("span", "bokstav", tegn);
+          b.style.setProperty("--i", n++);
+          ordBoks.append(b);
+        });
+        n++;                                              // litt pause mellom ordene
+      }
+      linje.append(ordBoks);
+    });
+    el.append(linje);
+  });
+}
+
+// IntersectionObserver sier fra når et element kommer inn på skjermen
+let avslorer = null;
+function startAvsloring() {
+  const alle = document.querySelectorAll(".avslor,.avslor-linje,.avslor-fade");
+  if (ROLIG || !("IntersectionObserver" in window)) {
+    alle.forEach(e => e.classList.add("vist", "ferdig"));   // vis alt med en gang
+    return;
+  }
+  // Prosjektnavnene (.avslor-linje) er helt klippet bort før de vises, og da
+  // regner nettleseren dem som usynlige. Derfor følger vi med på elementet
+  // rundt (<li>) i stedet, og animerer lenken inni.
+  const hvem = new Map();                                 // det vi følger med på → det som skal animeres
+  alle.forEach(e => hvem.set(e.classList.contains("avslor-linje") ? e.parentElement : e, e));
+
+  avslorer = new IntersectionObserver(elementer => {
+    elementer.forEach(o => {
+      if (o.isIntersecting) {
+        const el = hvem.get(o.target);
+        el.classList.add("vist");
+        avslorer.unobserve(o.target);                     // animer bare én gang
+        setTimeout(() => el.classList.add("ferdig"), 2500);   // animasjonen er over
+      }
+    });
+  }, { threshold: 0.15, rootMargin: "0px 0px -5% 0px" });
+  hvem.forEach((_, mal) => avslorer.observe(mal));
+}
+
+
+/* ---------------------------------------------------------------------
+   11. LOGOEN SOM KRYMPER NÅR MAN SCROLLER
    Logoen starter midt på skjermen i full bredde (samme sted som på
    lasteskjermen) og glir opp i hjørnet og blir mindre når du scroller.
    --------------------------------------------------------------------- */
@@ -290,30 +502,62 @@ addEventListener("resize", () => {
 
 
 /* ---------------------------------------------------------------------
-   7. HAMBURGERMENYEN OG TASTATUR
+   12. MYK SCROLLING (Lenis)
+   Lenis gjør at siden glir mykt etter når du scroller med mus eller
+   styreflate, som på Superglow. På mobil brukes telefonens egen
+   scrolling (den er allerede myk). Biblioteket ligger i vendor/lenis.min.js.
+
+   lerp: hvor raskt siden tar igjen scrollingen (0.05 = veldig mykt,
+         0.15 = raskere). Endre tallet for å justere følelsen.
+   --------------------------------------------------------------------- */
+let lenis = null;
+if (window.Lenis && !ROLIG) {
+  lenis = new Lenis({
+    lerp: 0.085,
+    wheelMultiplier: 1,
+    anchors: true,        // lenker som #arbeid glir også mykt
+    autoRaf: true         // Lenis oppdaterer seg selv hvert bilde
+  });
+}
+// Stopper/starter scrolling (brukes når meny, lysboks eller innlogging er åpen)
+function stoppScroll(stopp) {
+  if (!lenis) return;
+  stopp ? lenis.stop() : lenis.start();
+}
+// Scroller til toppen – mykt med Lenis, ellers med nettleserens egen
+function tilToppen() {
+  if (lenis) lenis.scrollTo(0, { duration: 1.6 });
+  else scrollTo({ top: 0, behavior: ROLIG ? "auto" : "smooth" });
+}
+
+
+/* ---------------------------------------------------------------------
+   13. HAMBURGERMENYEN, HJEM-KNAPPEN OG TASTATUR
    --------------------------------------------------------------------- */
 const knapp = $("menyknapp"), meny = $("meny");
 
 // vis=true åpner menyen, vis=false lukker den
 function veksle(vis) {
+  if (meny.hidden === !vis) return;                     // allerede slik
   meny.hidden = !vis;
   knapp.setAttribute("aria-expanded", vis);
-  document.body.classList.toggle("meny-apen", vis);   // CSS skjuler logoen når denne klassen finnes
+  document.body.classList.toggle("meny-apen", vis);     // CSS skjuler logoen når denne klassen finnes
+  stoppScroll(vis);
 }
 knapp.onclick = () => veksle(meny.hidden);
-meny.querySelectorAll("a").forEach(a => a.onclick = () => veksle(false));
+meny.querySelectorAll("a").forEach(a => a.addEventListener("click", () => veksle(false)));
 
-/* "Hjem" (i menyen, i bunnen og logoen) skal alltid gå helt til toppen.
-   Forsiden står "sticky", så en vanlig #hjem-lenke stopper ikke alltid
-   helt øverst. Derfor scroller vi selv til punkt 0. */
+// "Hjem" skal alltid gå helt til toppen. På forsiden scroller vi selv
+// (forsiden står "sticky", så #hjem stopper ikke alltid helt øverst).
+// På prosjektsiden er Hjem en vanlig lenke tilbake til forsiden.
 document.querySelectorAll('a[href="#hjem"]').forEach(lenke => {
   lenke.addEventListener("click", e => {
     e.preventDefault();                       // stopp den vanlige hoppingen
-    veksle(false);                            // lukk menyen hvis den er åpen
-    const rolig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scrollTo({ top: 0, behavior: rolig ? "auto" : "smooth" });
+    e.stopImmediatePropagation();             // la ikke Lenis håndtere denne lenken
+    veksle(false);
+    tilToppen();
     history.replaceState(null, "", location.pathname + location.search);   // fjern #hjem fra adressen
-  });
+  }, true);
 });
 
 addEventListener("keydown", e => {
@@ -326,10 +570,10 @@ addEventListener("keydown", e => {
 
 
 /* ---------------------------------------------------------------------
-   8. DEN RØDE PRIKKEN
-   Prikken flytter seg 18 % av avstanden mot musa hvert bilde, så den
-   henger litt etter og beveger seg mykt.
+   14. DEN RØDE PRIKKEN OG KONTAKTSIRKELEN
    --------------------------------------------------------------------- */
+// Prikken flytter seg 18 % av avstanden mot musa hvert bilde, så den
+// henger litt etter og beveger seg mykt.
 const prikk = $("prikk");
 let px = 0, py = 0, mx = 0, my = 0;
 addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; prikk.style.opacity = 1; });
@@ -340,9 +584,7 @@ addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; prikk.style
   requestAnimationFrame(f);
 })();
 
-
-/* Skjul kontaktsirkelen mens bunnen (footeren) er synlig på skjermen.
-   IntersectionObserver sier fra når et element kommer inn i eller ut av bildet. */
+// Skjul kontaktsirkelen mens bunnen (footeren) er synlig på skjermen
 if ("IntersectionObserver" in window) {
   new IntersectionObserver(([f]) => document.body.classList.toggle("fot-synlig", f.isIntersecting),
     { threshold: 0.25 }).observe(document.querySelector("footer"));
@@ -350,7 +592,7 @@ if ("IntersectionObserver" in window) {
 
 
 /* ---------------------------------------------------------------------
-   9. INNLOGGING
+   15. INNLOGGING
    Selve sjekken av brukernavn og passord skjer i admin/felles.js.
    Her styres bare boksen som vises.
    --------------------------------------------------------------------- */
@@ -364,11 +606,16 @@ loggInnKnapp.onclick = () => {
   if (Innlogging.hentOkt()) { location.href = "admin/"; return; }
   veksle(false);
   innBoks.hidden = false;
+  stoppScroll(true);
   innMelding.textContent = "";
   innMelding.className = "inn-melding";
   innSkjema.brukernavn.focus();
 };
-function lukkInnlogging() { innBoks.hidden = true; }
+function lukkInnlogging() {
+  if (innBoks.hidden) return;
+  innBoks.hidden = true;
+  stoppScroll(false);
+}
 innBoks.querySelector(".lukk").onclick = lukkInnlogging;
 innBoks.addEventListener("click", e => { if (e.target === innBoks) lukkInnlogging(); });
 
@@ -397,12 +644,19 @@ innSkjema.addEventListener("submit", async e => {
 
 
 /* ---------------------------------------------------------------------
-   10. NÅR SIDEN ER FERDIG LASTET
-   Mål logoen en siste gang og fjern lasteskjermen.
+   16. NÅR SIDEN ER FERDIG LASTET
+   Mål logoen en siste gang, fjern lasteskjermen og start animasjonene
+   som skal skje når tekst kommer inn på skjermen.
    --------------------------------------------------------------------- */
+let erFerdig = false;
 function ferdig() {
+  if (erFerdig) return;
+  erFerdig = true;
   mål();
-  setTimeout(() => document.body.classList.add("klar"), 700);
+  setTimeout(() => {
+    document.body.classList.add("klar");
+    startAvsloring();
+  }, 700);
 }
 // Hvis siden allerede er ferdig lastet når denne filen kjører, start med en gang
 if (document.readyState === "complete") ferdig();

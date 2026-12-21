@@ -42,46 +42,22 @@ const SITE = {
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
   ],
-  "band": "HVA JEG GJØR",
+  "band": "HVA VI GJØR",
   "prosjekterTittel": [
     "UTVALGTE",
     "PROSJEKTER"
   ],
   "prosjekter": [
-    {
-      "navn": "SOMMERFERIEN",
-      "lenke": "#",
-      "bilde": "images/bilde5.jpg"
-    },
-    {
-      "navn": "HYTTETUREN",
-      "lenke": "#",
-      "bilde": "images/bilde6.jpg"
-    },
-    {
-      "navn": "JULEAFTEN",
-      "lenke": "#",
-      "bilde": "images/bilde7.jpg"
-    },
-    {
-      "navn": "FJELLTUREN",
-      "lenke": "#",
-      "bilde": "images/bilde8.jpg"
-    },
-    {
-      "navn": "BURSDAGER",
-      "lenke": "#",
-      "bilde": "images/bilde9.jpg"
-    },
-    {
-      "navn": "HVERDAGEN",
-      "lenke": "#",
-      "bilde": "images/bilde10.jpg"
-    }
+    { "navn": "SOMMERFERIEN", "lenke": "#", "bilde": "images/bilde5.jpg" },
+    { "navn": "HYTTETUREN", "lenke": "#", "bilde": "images/bilde6.jpg" },
+    { "navn": "JULEAFTEN", "lenke": "#", "bilde": "images/bilde7.jpg" },
+    { "navn": "FJELLTUREN", "lenke": "#", "bilde": "images/bilde8.jpg" },
+    { "navn": "BURSDAGER", "lenke": "#", "bilde": "images/bilde9.jpg" },
+    { "navn": "HVERDAGEN", "lenke": "#", "bilde": "images/bilde10.jpg" }
   ],
   "karusellTittel": [
     "FAMILIE-",
-    "ALBUM"
+    "ALBUMET"
   ],
   "karusell": [
     "images/bilde1.jpg",
@@ -97,7 +73,7 @@ const SITE = {
   ],
   "omTittel": [
     "OM",
-    "MEG"
+    "OSS"
   ],
   "omTekst": [
     "Skriv din egen tekst om familien her.",
@@ -107,7 +83,7 @@ const SITE = {
     "FAMILIE",
     "NETTSTED"
   ],
-  "kontaktBand": "KONTAKT MEG",
-  "folgOss": "FØLG MEG",
+  "kontaktBand": "KONTAKT OSS",
+  "folgOss": "FØLG OSS",
   "personvern": "#"
 };
