@@ -46,7 +46,7 @@
    hvert element i en liste [ ... ].
    ===================================================================== */
 const SITE = {
-  "navn": "FAMILIENKARLZEN",
+  "navn": "FAMILIENKARLSEN",
   "epost": "hei@familienkarlsen.no",
   "instagram": "https://www.instagram.com/",
   "heroBilder": [
