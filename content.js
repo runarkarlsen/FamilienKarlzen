@@ -97,7 +97,7 @@ const SITE = {
   ],
   "omTittel": [
     "OM",
-    "OSS"
+    "MEG"
   ],
   "omTekst": [
     "Skriv din egen tekst om familien her.",
