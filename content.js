@@ -81,7 +81,7 @@ const SITE = {
   ],
   "karusellTittel": [
     "FAMILIE-",
-    "ALBUMET"
+    "ALBUM"
   ],
   "karusell": [
     "images/bilde1.jpg",
