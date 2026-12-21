@@ -1,22 +1,97 @@
 # FAMILIENKARLZEN
 
-Statisk nettside – ingen bygging nødvendig.
+En statisk nettside: bare vanlige filer, og ingenting som må bygges.
+Den passer for GitHub Pages og fungerer på PC, nettbrett og mobil.
 
-## Endre tekst
-Åpne `content.js`. All tekst, e-post, prosjektliste og bildekarusell står der.
+## Filene
 
-## Legge til bilder i karusellen
-1. Legg bildefilen i mappen `images/`.
-2. Skriv filnavnet i listen `karusell` i `content.js`.
+| Fil / mappe          | Hva den gjør |
+|----------------------|--------------|
+| `index.html`         | Skjelettet til siden (boksene). Tekst og bilder fylles inn automatisk. |
+| `style.css`          | Hele utseendet: farger, fonter, animasjoner og tilpasning til mobil. Nummererte deler. |
+| `script.js`          | Får siden til å virke: fyller inn innhold, bildebytting, karusell, meny og innlogging. |
+| `content.js`         | **Alt innholdet**: tekst, bilder og prosjekter. Skrives om når du lagrer fra redigeringssiden. |
+| `images/`            | Alle bildene. |
+| `admin/index.html`   | Redigeringssiden (`familienkarlsen.no/admin/`). |
+| `admin/admin.js`     | Logikken i redigeringssiden: skjemaer, opplasting og lagring til GitHub. |
+| `admin/admin.css`    | Utseendet på redigeringssiden. |
+| `admin/felles.js`    | Kryptering og innlogging. Brukes både av nettsiden og redigeringssiden. |
+| `admin/nokkel.json`  | Lages automatisk ved oppsett. Inneholder GitHub-nøkkelen, kryptert. |
 
-## Bytte font
-Endre `--font-overskrift` øverst i `style.css` (og lenken til Google Fonts i `index.html`).
+Alle filene har detaljerte kommentarer på norsk.
+
+---
+
+## Innlogging og redigering
+
+### Slik virker det
+GitHub Pages kan bare vise filer. Det finnes ingen server som kan sjekke passord.
+Redigeringssiden lagrer derfor endringer rett i GitHub-repoet ditt med en
+**GitHub-nøkkel (token)**. Nøkkelen krypteres med brukernavnet og passordet ditt,
+og den krypterte versjonen lagres i `admin/nokkel.json`. Uten riktig brukernavn og
+passord kan ingen bruke den.
+
+Etter at du har lagret, bygger GitHub Pages siden på nytt. Endringene vises etter
+**ca. 1 minutt**.
+
+### Oppsett (én gang)
+1. Last opp alle filene til repoet (se «Publisere» under) og vent til siden er ute.
+2. Lag en GitHub-nøkkel: <https://github.com/settings/personal-access-tokens/new>
+   - **Repository access:** *Only select repositories* → velg repoet til nettsiden
+   - **Permissions → Repository permissions → Contents:** *Read and write*
+   - Trykk *Generate token* og kopier nøkkelen (`github_pat_...`).
+3. Gå til `https://familienkarlsen.no/admin/#oppsett`.
+   Du kommer også dit via menyen: **Logg inn → Sett opp nå**.
+4. Fyll inn GitHub-brukernavn, repo-navn, gren (`main`) og nøkkelen.
+   Velg deretter brukernavn og passord for nettsiden.
+5. Trykk **Lagre oppsett**. Etter ca. 1 minutt virker innloggingen også fra menyen.
+
+### Bruke den
+- Åpne menyen (hamburgeren), og trykk **Logg inn** nederst.
+- Endre tekst, legg til eller fjern bilder, og flytt på rekkefølgen med pilene.
+- **Nye bilder** lastes opp med en gang og gjøres automatisk mindre (maks 2400 px).
+- Trykk **Lagre endringer** (eller Ctrl+S). Siden er oppdatert etter ca. 1 minutt.
+- Trykk **Logg ut** når du er ferdig. Innloggingen huskes bare til fanen lukkes.
+
+### Sikkerhet – viktig
+- `admin/nokkel.json` er offentlig, men den er kryptert. Bruk et **langt passord**,
+  gjerne 4–5 ord, for eksempel `blå hytte fire elg`.
+- Har du mistet passordet? Lag en ny GitHub-nøkkel og kjør oppsettet på nytt.
+  Den gamle nøkkelen kan du slette på GitHub.
+- Mistenker du at noen har passordet? Slett nøkkelen på GitHub under
+  *Settings → Developer settings → Personal access tokens*. Da slutter den å virke
+  med en gang.
+- Siden må åpnes med **https://** for at innloggingen skal virke. Slå på
+  *Enforce HTTPS* under *Settings → Pages*.
+
+---
+
+## Endre ting for hånd
+
+- **Tekst og bilder:** `content.js`. Øverst i filen står hva hvert felt betyr.
+- **Farger:** del 1 øverst i `style.css` (`--aksent` er den røde fargen).
+- **Fargene i bunnen:** del 10 i `style.css`.
+  - `--fot-fart` styrer farten (høyere tall = roligere).
+  - Fargene står i `repeating-linear-gradient`.
+- **Font:** `--font-overskrift` i `style.css` og lenken til Google Fonts i `index.html`.
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=10` i
+  `index.html` (til `?v=11` osv.). Da henter nettleserne den nye versjonen.
+
+## Teste lokalt
+Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.
+Bruk i stedet en liten lokal server, for eksempel *Live Server* i VS Code,
+eller kjør dette i mappen:
+
+```
+python -m http.server
+```
+
+Åpne deretter <http://localhost:8000>.
 
 ## Publisere på GitHub Pages
-1. Opprett repo, last opp alle filene.
-2. Settings → Pages → Deploy from branch → `main` / root.
-3. For familienkarlsen.no: legg en fil `CNAME` med innholdet `familienkarlsen.no` og sett DNS hos domeneleverandøren.
-
-## Forsidebilder
-Bildene som bytter på forsiden ligger i listen `heroBilder` i `content.js`
-(legg filene i `images/`, f.eks. `hero1.jpg`). Bruk gjerne brede bilder, minst 1920 px.
+1. Opprett et repo og last opp alle filene og mappene (`admin/` og `images/` også).
+2. Gå til *Settings → Pages → Deploy from branch* og velg `main` / `root`.
+3. For familienkarlsen.no:
+   - Legg en fil `CNAME` med innholdet `familienkarlsen.no` i roten av repoet.
+   - Sett opp DNS hos domeneleverandøren.
+   - Slå på *Enforce HTTPS*.

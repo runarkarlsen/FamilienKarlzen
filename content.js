@@ -1,40 +1,89 @@
-/* ===== ALT INNHOLD ENDRES HER ===== */
+/* =====================================================================
+   CONTENT.JS – ALT INNHOLDET PÅ NETTSIDEN
+   ---------------------------------------------------------------------
+   Den enkleste måten å endre innhold på er å trykke "Logg inn" nederst
+   i menyen på nettsiden. Da skrives denne filen om automatisk.
 
-// Bildene dine: images/bilde1.jpg ... images/bilde10.jpg
-// Får du flere bilder, endre bare tallet under (antall bilder).
-const ANTALL_BILDER = 10;
-const bilde = n => `images/bilde${n}.jpg`;                       // bilde(3) = images/bilde3.jpg
-const alleBilder = Array.from({length: ANTALL_BILDER}, (_, i) => bilde(i + 1));
+   Vil du heller endre for hånd, er det disse feltene som gjelder:
 
+   navn             Navnet på siden (logoen, fanen i nettleseren, bunnen)
+   epost            E-postadressen i bunnen og på "Kontakt oss"
+   instagram        Lenken bak "Følg oss"
+   heroBilder       Bildene som bytter på forsiden (hvert 5. sekund)
+   heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
+   band             Teksten i det røde, rullende båndet
+   prosjekterTittel Overskriften over prosjektlisten (to linjer)
+   prosjekter       Listen med prosjekter. "bilde" vises når musa
+                    holdes over navnet. "lenke" kan være "#" eller en adresse
+   karusellTittel   Overskriften over bildekarusellen
+   karusell         Bildene i karusellen, i rekkefølge
+   omTittel         Overskriften "Om oss"
+   omTekst          Avsnittene i "Om oss". Ett element = ett avsnitt
+   fotUndertittel   Den røde teksten i bunnen
+   kontaktBand      Teksten i den hvite, rullende boksen i bunnen
+   folgOss          Teksten på lenken til Instagram
+   personvern       Lenken bak "Personvern"
+
+   Bilder ligger i mappen images/ og skrives som "images/filnavn.jpg".
+   Husk: tekst står i "anførselstegn", og det skal være komma mellom
+   hvert element i en liste [ ... ].
+   ===================================================================== */
 const SITE = {
-  navn: "FAMILIENKARLZEN",
-  epost: "hei@familienkarlsen.no",
-  instagram: "https://www.instagram.com/",
-
-  // Forsiden: bildene bytter automatisk hvert 5. sekund.
-  heroBilder: [bilde(1), bilde(2), bilde(3), bilde(4)],
-  heroTekst: ["FAMILIEN SOM LAGER", "MINNER OG HISTORIER"],     // hver linje = ny linje
-
-  band: "HVA VI GJØR",                                           // rødt bånd som ruller
-  prosjekterTittel: ["UTVALGTE", "PROSJEKTER"],
-  // Legg til/fjern fritt. "bilde" vises når musepekeren holdes over navnet.
-  prosjekter: [
-    { navn: "SOMMERFERIEN", lenke: "#", bilde: bilde(5) },
-    { navn: "HYTTETUREN",   lenke: "#", bilde: bilde(6) },
-    { navn: "JULEAFTEN",    lenke: "#", bilde: bilde(7) },
-    { navn: "FJELLTUREN",   lenke: "#", bilde: bilde(8) },
-    { navn: "BURSDAGER",    lenke: "#", bilde: bilde(9) },
-    { navn: "HVERDAGEN",    lenke: "#", bilde: bilde(10) },
+  "navn": "FAMILIENKARLZEN",
+  "epost": "hei@familienkarlsen.no",
+  "instagram": "https://www.instagram.com/",
+  "heroBilder": [
+    "images/bilde1.jpg",
+    "images/bilde2.jpg",
+    "images/bilde3.jpg",
+    "images/bilde4.jpg"
   ],
-
-  karusellTittel: ["FAMILIE-", "ALBUMET"],
-  karusell: alleBilder,                                          // alle bildene, i rekkefølge
-
-  omTittel: ["OM", "OSS"],
-  omTekst: ["Skriv din egen tekst om familien her.", "Du kan legge til flere avsnitt ved å legge til flere linjer i denne listen."],
-
-  fotUndertittel: ["FAMILIE", "NETTSTED"],
-  kontaktBand: "KONTAKT OSS",
-  folgOss: "FØLG OSS",
-  personvern: "#"
+  "heroTekst": [
+    "FAMILIEN SOM LAGER",
+    "MINNER OG HISTORIER"
+  ],
+  "band": "HVA VI GJØR",
+  "prosjekterTittel": [
+    "UTVALGTE",
+    "PROSJEKTER"
+  ],
+  "prosjekter": [
+    { "navn": "SOMMERFERIEN", "lenke": "#", "bilde": "images/bilde5.jpg" },
+    { "navn": "HYTTETUREN", "lenke": "#", "bilde": "images/bilde6.jpg" },
+    { "navn": "JULEAFTEN", "lenke": "#", "bilde": "images/bilde7.jpg" },
+    { "navn": "FJELLTUREN", "lenke": "#", "bilde": "images/bilde8.jpg" },
+    { "navn": "BURSDAGER", "lenke": "#", "bilde": "images/bilde9.jpg" },
+    { "navn": "HVERDAGEN", "lenke": "#", "bilde": "images/bilde10.jpg" }
+  ],
+  "karusellTittel": [
+    "FAMILIE-",
+    "ALBUMET"
+  ],
+  "karusell": [
+    "images/bilde1.jpg",
+    "images/bilde2.jpg",
+    "images/bilde3.jpg",
+    "images/bilde4.jpg",
+    "images/bilde5.jpg",
+    "images/bilde6.jpg",
+    "images/bilde7.jpg",
+    "images/bilde8.jpg",
+    "images/bilde9.jpg",
+    "images/bilde10.jpg"
+  ],
+  "omTittel": [
+    "OM",
+    "OSS"
+  ],
+  "omTekst": [
+    "Skriv din egen tekst om familien her.",
+    "Du kan legge til flere avsnitt ved å legge til flere linjer i denne listen."
+  ],
+  "fotUndertittel": [
+    "FAMILIE",
+    "NETTSTED"
+  ],
+  "kontaktBand": "KONTAKT OSS",
+  "folgOss": "FØLG OSS",
+  "personvern": "#"
 };

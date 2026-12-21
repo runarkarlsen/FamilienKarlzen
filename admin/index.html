@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     ADMIN/INDEX.HTML – redigeringssiden (familienkarlsen.no/admin/)
+     ---------------------------------------------------------------------
+     Siden har tre "visninger". Bare én vises om gangen (styres i admin.js):
+       1. Logg inn   – brukernavn og passord
+       2. Oppsett    – første gang: kobler siden til GitHub og velger passord
+       3. Rediger    – endre tekst, bilder og prosjekter, og lagre
+     ===================================================================== -->
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Hindrer at søkemotorer viser redigeringssiden i søkeresultater -->
+<meta name="robots" content="noindex, nofollow">
+<title>Rediger – FAMILIENKARLZEN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=10">
+</head>
+<body>
+
+<!-- ============ 1. LOGG INN ============ -->
+<section id="visLogin" class="vis" hidden>
+  <form id="loginSkjema" class="kort smal">
+    <h1>Logg inn</h1>
+    <p class="hjelp">Logg inn for å endre tekst og bilder på nettsiden.</p>
+    <label>Brukernavn<input name="brukernavn" autocomplete="username" required></label>
+    <label>Passord<input name="passord" type="password" autocomplete="current-password" required></label>
+    <button class="knapp hoved" type="submit">Logg inn</button>
+    <p class="melding" id="loginMelding" role="status"></p>
+    <p class="hjelp"><a href="../">← Tilbake til nettsiden</a> · <a href="#oppsett">Første gang? Sett opp innlogging</a></p>
+  </form>
+</section>
+
+<!-- ============ 2. OPPSETT (første gang) ============ -->
+<section id="visOppsett" class="vis" hidden>
+  <form id="oppsettSkjema" class="kort">
+    <h1>Sett opp innlogging</h1>
+    <p class="hjelp">Dette gjør du én gang. Etterpå logger du inn med brukernavn og passord.</p>
+
+    <details open>
+      <summary>Slik lager du en GitHub-nøkkel (token)</summary>
+      <ol class="steg">
+        <li>Gå til <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> (logg inn på GitHub).</li>
+        <li><b>Token name:</b> f.eks. <code>familienkarlsen-redigering</code>.</li>
+        <li><b>Expiration:</b> velg f.eks. 1 år (eller «No expiration»).</li>
+        <li><b>Repository access:</b> velg «Only select repositories» og velg repoet til nettsiden.</li>
+        <li><b>Permissions → Repository permissions → Contents:</b> sett til «Read and write».</li>
+        <li>Trykk «Generate token» og kopier nøkkelen (starter med <code>github_pat_</code>).</li>
+      </ol>
+    </details>
+
+    <fieldset>
+      <legend>GitHub</legend>
+      <label>GitHub-brukernavn (eier av repoet)<input name="eier" required placeholder="f.eks. runar123"></label>
+      <label>Navn på repoet<input name="repo" required placeholder="f.eks. familienkarlsen"></label>
+      <label>Gren (branch)<input name="gren" value="main" required></label>
+      <label>GitHub-nøkkel (token)<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Din innlogging på nettsiden</legend>
+      <label>Velg brukernavn<input name="brukernavn" required autocomplete="username"></label>
+      <label>Velg passord (minst 12 tegn – gjerne flere ord)<input name="passord" type="password" required minlength="12" autocomplete="new-password"></label>
+      <label>Gjenta passordet<input name="passord2" type="password" required minlength="12" autocomplete="new-password"></label>
+    </fieldset>
+
+    <button class="knapp hoved" type="submit">Lagre oppsett</button>
+    <p class="melding" id="oppsettMelding" role="status"></p>
+    <p class="hjelp"><a href="#">← Tilbake til innlogging</a></p>
+  </form>
+</section>
+
+<!-- ============ 3. REDIGER ============ -->
+<section id="visRediger" class="vis" hidden>
+  <!-- Verktøylinje som alltid står øverst -->
+  <header class="topp">
+    <strong class="topp-navn">Rediger nettsiden</strong>
+    <span class="status" id="status" role="status"></span>
+    <div class="topp-knapper">
+      <a class="knapp" href="../" target="_blank" rel="noopener">Se siden</a>
+      <button class="knapp hoved" id="lagreKnapp" type="button" disabled>Lagre endringer</button>
+      <button class="knapp" id="loggUtKnapp" type="button">Logg ut</button>
+    </div>
+  </header>
+
+  <main class="innhold" id="innhold">
+    <p class="hjelp" id="laster">Henter innholdet fra GitHub …</p>
+    <!-- Seksjonene under fylles inn av admin.js -->
+  </main>
+</section>
+
+<!-- ============ BILDEVELGER (vindu som åpnes over siden) ============ -->
+<div id="velger" class="vindu" hidden role="dialog" aria-modal="true" aria-labelledby="velgerTittel">
+  <div class="vindu-boks">
+    <header class="vindu-topp">
+      <h2 id="velgerTittel">Velg bilde</h2>
+      <button class="lukk" type="button" aria-label="Lukk">×</button>
+    </header>
+    <p class="hjelp">Trykk på bildene du vil bruke. Du kan også laste opp nye.</p>
+    <label class="knapp opplast">+ Last opp nye bilder<input type="file" accept="image/*" multiple hidden id="velgerOpplast"></label>
+    <div class="bilderutenett" id="velgerRutenett"></div>
+    <footer class="vindu-bunn">
+      <button class="knapp" type="button" data-avbryt>Avbryt</button>
+      <button class="knapp hoved" type="button" id="velgerOk">Bruk valgte</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Skriptene: felles.js (innlogging/kryptering) må lastes først -->
+<script src="felles.js?v=10"></script>
+<script src="admin.js?v=10"></script>
+</body>
+</html>
