@@ -93,6 +93,7 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Bildetekster:** Skriv i feltet under hvert bilde. Teksten vises i stor visning, sammen med «3 / 10».
 - **Effekter** (kan slås av og på):
   - *Svart-hvitt til farge:* bildene i albumene og karusellen får farge når du holder musa over (på PC).
+  - *Svart-hvitt på mobil og nettbrett:* bildene får farge når de glir inn midt på skjermen.
   - *Parallakse:* bildene er litt forstørret og forskyves når du scroller.
   - *Båndet reagerer på scrolling:* det røde båndet går fortere når du scroller, og snur når du scroller opp.
 - **Laste siden på nytt:** forsiden starter alltid helt fra toppen.
@@ -109,8 +110,8 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Myk scrolling:** `lerp` i del 12 av `script.js` (lavere tall = mykere).
 - **Tekst som glir inn:** del 12c i `style.css` (fart og forsinkelser).
 - **Parallakse-styrke:** `STYRKE` i del 9b av `script.js`.
-- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=14` i
-  `index.html` og `prosjekt.html` (til `?v=15` osv.). Da henter nettleserne den nye versjonen.
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=15` i
+  `index.html` og `prosjekt.html` (til `?v=16` osv.). Da henter nettleserne den nye versjonen.
 
 ## Teste lokalt
 Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.

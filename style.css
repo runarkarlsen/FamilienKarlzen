@@ -528,6 +528,12 @@ html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv *
 body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-change:transform}
 .album button:hover img,.spor-karusell button:hover img,
 .album button:focus-visible img,.spor-karusell button:focus-visible img{--hz:1.05}
+/* Mobil/nettbrett: svart-hvitt, med farge når bildet er midt på skjermen
+   (script.js del 9b2 setter klassen "i-fokus") */
+@media (hover:none){
+  body.svart-hvitt-mobil .album img,body.svart-hvitt-mobil .spor-karusell img{filter:grayscale(1) contrast(1.05)}
+  body.svart-hvitt-mobil figure.i-fokus img{filter:none}
+}
 @media (hover:hover){
   body.svart-hvitt .album img,body.svart-hvitt .spor-karusell img{filter:grayscale(1) contrast(1.05)}
   body.svart-hvitt .album button:hover img,body.svart-hvitt .spor-karusell button:hover img,
@@ -585,6 +591,7 @@ body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-chan
 
   /* Prosjektnavnene litt mindre, så lange navn får plass på én linje */
   .prosjekter li a{font-size:7.4vw}
+  h2{font-size:min(2.2rem,9.6vw)}   /* lange ord (f.eks. PROSJEKTER) får plass også på små telefoner */
   .hero-navn{font-size:7.4vw}
   /* Kontaktsirkelen skjules mens du er på det store bildet øverst,
      så den ikke dekker teksten nederst (vises igjen når du scroller) */
@@ -601,7 +608,11 @@ body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-chan
   /* Footeren: alt under hverandre i én kolonne, venstrejustert */
   footer{flex-direction:column;gap:1.6rem;padding-bottom:2.6rem}
   .fot-hoyre,.fot-bunn{align-items:flex-start;text-align:left}
-  .fot-hoyre ul{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}   /* menyen på én eller to linjer */
+  /* Menyen i bunnen på én linje, spredt over hele bredden.
+     Skriften skalerer med skjermbredden (vw) så alle fire alltid får plass. */
+  .fot-hoyre{align-self:stretch}
+  .fot-hoyre ul{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:.5rem;width:100%}
+  .fot-hoyre li a{font-size:clamp(.7rem,3.7vw,1.15rem);white-space:nowrap}
 
   /* Lysboks: pilene litt mindre */
   #lysboks button{font-size:2rem;padding:.6rem}

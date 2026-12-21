@@ -98,8 +98,11 @@ if (SIDE === "prosjekt") {
 
 // Effekter som kan slås av og på på redigeringssiden (under «Effekter»).
 // Mangler innstillingen i content.js, er effekten på.
-const INN = Object.assign({ svartHvitt: true, parallakse: true, bandScroll: true }, SITE.innstillinger || {});
-document.body.classList.toggle("svart-hvitt", !!INN.svartHvitt);           // bilder i svart-hvitt til du holder over
+const INN = Object.assign({ svartHvitt: true, svartHvittMobil: true, parallakse: true, bandScroll: true }, SITE.innstillinger || {});
+document.body.classList.toggle("svart-hvitt", !!INN.svartHvitt);           // bilder i svart-hvitt til du holder over (PC)
+// Mobil/nettbrett (ingen mus): svart-hvitt til bildet er midt på skjermen
+const BERORING = matchMedia("(hover: none)").matches;
+document.body.classList.toggle("svart-hvitt-mobil", BERORING && !!INN.svartHvittMobil);
 document.body.classList.toggle("parallakse", !!INN.parallakse && !ROLIG);  // bilder som forskyves når du scroller
 
 // Bildetekster: { "images/bilde1.jpg": "Hytta, påsken 2025", … }
@@ -452,6 +455,36 @@ if (document.body.classList.contains("parallakse") && "IntersectionObserver" in 
       if (img) img.style.setProperty("--py", (-p * STYRKE).toFixed(2) + "%");
     });
     requestAnimationFrame(parallakse);
+  })();
+}
+
+
+/* ---------------------------------------------------------------------
+   9b2. SVART-HVITT PÅ MOBIL
+   På telefon og nettbrett kan man ikke "holde over" et bilde. I stedet
+   får bildet farge når det er midt på skjermen (klassen "i-fokus"),
+   og blir svart-hvitt igjen når det glir ut. CSS gjør overgangen myk.
+   --------------------------------------------------------------------- */
+if (document.body.classList.contains("svart-hvitt-mobil") && "IntersectionObserver" in window) {
+  const synligeMobil = new Set();
+  const vaktMobil = new IntersectionObserver(el => el.forEach(o => {
+    if (o.isIntersecting) synligeMobil.add(o.target);
+    else { synligeMobil.delete(o.target); o.target.classList.remove("i-fokus"); }
+  }));
+  document.querySelectorAll(".album figure, .spor-karusell figure").forEach(f => vaktMobil.observe(f));
+
+  (function fokus() {
+    const bw = innerWidth, bh = innerHeight;
+    synligeMobil.forEach(f => {
+      const r = f.getBoundingClientRect();
+      // Avstand fra bildets midtpunkt til skjermens midtpunkt (0 = midt på)
+      const dx = Math.abs(r.left + r.width / 2 - bw / 2) / bw;
+      const dy = Math.abs(r.top + r.height / 2 - bh / 2) / bh;
+      // Karusellen går sidelengs → sjekk både bredde og høyde. Albumet → bare høyde.
+      const iKarusell = !!f.closest(".spor-karusell");
+      f.classList.toggle("i-fokus", dy < 0.25 && (!iKarusell || dx < 0.22));
+    });
+    requestAnimationFrame(fokus);
   })();
 }
 

@@ -229,7 +229,7 @@
     prosjekterTittel: [], prosjekter: [], karusellTittel: [], karusell: [],
     omTittel: [], omTekst: [], fotUndertittel: [], kontaktBand: "", folgOss: "", personvern: "#",
     bildetekster: {},
-    innstillinger: { svartHvitt: true, parallakse: true, bandScroll: true }
+    innstillinger: { svartHvitt: true, svartHvittMobil: true, parallakse: true, bandScroll: true }
   };
 
   async function lastAlt() {
@@ -434,6 +434,8 @@
         el("div", { class: "avkryss-liste" },
           avkrysning("Svart-hvitt til farge", "svartHvitt", data.innstillinger,
             "Bildene i albumene og karusellen er svart-hvitt og får farge når musa holdes over (på PC)."),
+          avkrysning("Svart-hvitt på mobil og nettbrett", "svartHvittMobil", data.innstillinger,
+            "Bildene er svart-hvitt og får farge når de glir inn midt på skjermen (det finnes ingen mus å holde over med)."),
           avkrysning("Parallakse", "parallakse", data.innstillinger,
             "Bildene er litt forstørret og forskyves opp og ned når du scroller."),
           avkrysning("Båndet reagerer på scrolling", "bandScroll", data.innstillinger,
@@ -917,6 +919,7 @@
                     { "images/bilde1.jpg": "Hytta, påsken 2025" }
    innstillinger    Effekter (true = på, false = av):
                       svartHvitt  bilder svart-hvitt → farge ved hover
+                      svartHvittMobil  samme på mobil: farge midt på skjermen
                       parallakse  bilder forskyves når du scroller
                       bandScroll  båndet reagerer på scrolling
 
