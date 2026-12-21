@@ -77,6 +77,18 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - Skriver du en adresse i **Ekstern lenke**, går prosjektet dit i stedet for til en egen side.
 - Adressen lages av navnet. Endrer du navnet, endres også adressen.
 
+## Flere funksjoner (alt styres på redigeringssiden)
+- **Akkurat nå:** En liten boks med pulserende prikk nederst på forsidebildet. Datoen settes automatisk.
+- **Video på forsiden:** Forsiden → Video. MP4, helst under 15 MB (maks 40 MB). Videoen spilles uten lyd i loop.
+  Hvis den ikke kan spilles, eller den besøkende sparer data, vises bildene i stedet.
+- **Bildetekster:** Skriv i feltet under hvert bilde. Teksten vises i stor visning, sammen med «3 / 10».
+- **Effekter** (kan slås av og på):
+  - *Svart-hvitt til farge:* bildene i albumene og karusellen får farge når du holder musa over (på PC).
+  - *Parallakse:* bildene er litt forstørret og forskyves når du scroller.
+  - *Båndet reagerer på scrolling:* det røde båndet går fortere når du scroller, og snur når du scroller opp.
+- **Laste siden på nytt:** forsiden starter alltid helt fra toppen.
+  Laster du en prosjektside på nytt, går du tilbake til forsiden.
+
 ## Endre ting for hånd
 
 - **Tekst og bilder:** `content.js`. Øverst i filen står hva hvert felt betyr.
@@ -87,8 +99,9 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Font:** `--font-overskrift` i `style.css` og lenken til Google Fonts i `index.html`.
 - **Myk scrolling:** `lerp` i del 12 av `script.js` (lavere tall = mykere).
 - **Tekst som glir inn:** del 12c i `style.css` (fart og forsinkelser).
-- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=12` i
-  `index.html` og `prosjekt.html` (til `?v=13` osv.). Da henter nettleserne den nye versjonen.
+- **Parallakse-styrke:** `STYRKE` i del 9b av `script.js`.
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=13` i
+  `index.html` og `prosjekt.html` (til `?v=14` osv.). Da henter nettleserne den nye versjonen.
 
 ## Teste lokalt
 Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.

@@ -19,6 +19,8 @@
    12b. Myk scrolling (Lenis)
    12c. Tekst og bilder som glir inn når du scroller
    12d. Prosjektsiden (prosjekt.html)
+   12e. Bilder som lever (svart-hvitt → farge, parallakse)
+   12f. «Akkurat nå»-boksen og video på forsiden
    13.  Tilpasning til nettbrett og mobil (responsivt)
    14.  Brukere som har slått av animasjoner
    ===================================================================== */
@@ -163,11 +165,16 @@ body.meny-apen #logo{opacity:0;visibility:hidden;pointer-events:none}
 #heroBilder img.synlig{opacity:1}
 /* Mørk toning nederst så den hvite teksten blir lett å lese */
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.65));pointer-events:none}
-#heroTekst{
+/* Bunnen av det store bildet: «Akkurat nå», tekst (og prosjektnavn) */
+.hero-bunn{
   position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad);z-index:2;
+  display:flex;flex-direction:column;align-items:flex-start;gap:clamp(.6rem,1.2vw,1rem);
+}
+#heroTekst{
   font-size:clamp(1.4rem,3.6vw,3.6rem);font-weight:500;font-stretch:90%;
   text-transform:uppercase;line-height:.95;
 }
+#heroTekst:empty{display:none}
 
 
 /* ---------------------------------------------------------------------
@@ -181,6 +188,8 @@ body.meny-apen #logo{opacity:0;visibility:hidden;pointer-events:none}
   border-block:3px solid #000;padding:.35rem 0;
 }
 .band .spor{display:inline-block;color:#000;font-size:clamp(1rem,1.6vw,1.5rem);animation:rull 30s linear infinite}
+/* Når script.js styrer båndet (reagerer på scrolling), slås CSS-animasjonen av */
+.band .spor.js-styrt{animation:none;will-change:transform}
 /* "rull" brukes av båndet, karusellen og kontaktboksen */
 @keyframes rull{to{transform:translateX(-50%)}}
 
@@ -201,7 +210,7 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
 /* Stopper når musa er over, eller når et bilde er åpnet stort */
 .spor-karusell:hover .kar-spor,body.lys-apen .kar-spor{animation-play-state:paused}
 .spor-karusell figure{flex:none;width:min(62vw,380px);aspect-ratio:4/5;margin-right:1rem;background:#2a2a2a}
-.spor-karusell figure button{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.spor-karusell figure button{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
 .spor-karusell img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* Om oss-teksten. 60ch = ca. 60 tegn per linje, behagelig å lese */
@@ -258,7 +267,12 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
 body.lys-apen{overflow:hidden}     /* siden bak kan ikke scrolles mens bildet er åpent */
 #lysboks{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.92);display:grid;place-items:center}
 #lysboks[hidden]{display:none}
-#lysBilde{max-width:min(94vw,1500px);max-height:88vh;object-fit:contain}
+#lysBilde{max-width:min(94vw,1500px);max-height:80vh;object-fit:contain}
+/* Bildetekst nederst og teller øverst til venstre */
+#lysTekst{position:absolute;left:50%;bottom:clamp(.8rem,2vw,1.6rem);transform:translateX(-50%);
+  width:max-content;max-width:min(90vw,800px);text-align:center;font-size:clamp(.95rem,1.4vw,1.15rem);
+  background:rgba(0,0,0,.55);padding:.45rem 1rem}
+#lysTeller{position:absolute;top:1.3rem;left:1.3rem;font-size:.8rem;font-weight:700;letter-spacing:.18em;color:#bdbdbd}
 #lysboks button{position:absolute;background:none;border:0;color:#fff;font:900 2.6rem/1 var(--font-overskrift);padding:1rem;cursor:pointer}
 #lysboks .lukk{top:.6rem;right:.8rem}
 #lysboks .forrige{left:.4rem;top:50%;transform:translateY(-50%)}
@@ -463,26 +477,87 @@ html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv *
 
 /* ---------------------------------------------------------------------
    12d. PROSJEKTSIDEN (prosjekt.html)
+   Siden går rett på prosjektet: stort bilde med navnet nederst.
    --------------------------------------------------------------------- */
-.prosjekt-intro{padding-top:clamp(6rem,14vw,12rem)!important}   /* plass til den krympede logoen */
-/* Samme størrelse som prosjektlisten, så lange navn får plass på én linje */
-.prosjekt-intro h2{margin-bottom:.3em;font-size:clamp(1.7rem,8.4vw,9.5rem)}
-.tilbake{display:inline-block;margin-bottom:clamp(1.5rem,3vw,2.5rem);font-weight:700;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
-.tilbake:hover{color:var(--aksent)}
-.undertittel{color:#bdbdbd;font-size:clamp(.95rem,1.4vw,1.25rem);letter-spacing:.2em;text-transform:uppercase;margin-bottom:clamp(1.5rem,3vw,2.5rem)}
-.undertittel:empty{display:none}
+/* Ingen stor logo på lasteskjermen her – den blir bare et raskt rødt blink */
+[data-side=prosjekt] #loaderLogo{display:none}
+[data-side=prosjekt] #loader{transition:opacity .45s,visibility 0s .45s}
+
+/* Prosjektnavnet stort nederst på bildet */
+.hero-navn{
+  font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;
+  font-size:clamp(2.2rem,8.4vw,9.5rem);line-height:.9;letter-spacing:-.01em;color:#fff;
+}
+.tilbake{display:inline-block;font-weight:700;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;
+  background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:.45rem .8rem}
+.tilbake:hover{background:var(--aksent)}
+
+/* Teksten om prosjektet, rett under bildet */
+.prosjekt-tekst{padding-bottom:clamp(1.5rem,3vw,3rem)!important}
 
 /* Fotoalbumet: CSS-kolonner gir en "murvegg" der bildene beholder formen sin */
-.album-seksjon{padding-top:0!important}
+.album-seksjon{padding-top:clamp(1.5rem,3vw,3rem)!important}
+.prosjekt-tekst:not([hidden])+.album-seksjon{padding-top:0!important}
 .album{columns:3 280px;column-gap:1rem}
 .album figure{break-inside:avoid;margin-bottom:1rem;background:#2a2a2a}
 .album button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
-.album img{width:100%;height:auto;display:block;transition:transform .9s cubic-bezier(.19,1,.22,1)}
-.album button:hover img{transform:scale(1.04)}   /* zoomer litt inn ved hover */
+.album img{width:100%;height:auto;display:block}
 
 /* Neste prosjekt */
 .prosjekter.neste{padding-top:clamp(3rem,6vw,6rem)}
 .neste-etikett{color:#bdbdbd;font-weight:700;font-size:.85rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.8rem}
+
+
+/* ---------------------------------------------------------------------
+   12e. BILDER SOM LEVER
+   Gjelder bildene i albumet og karusellen. Slås av/på under «Effekter»
+   på redigeringssiden (script.js legger klassene på <body>).
+
+   - body.parallakse: bildene er forstørret 16 % (--s) og forskyves opp
+     og ned (--py, regnes ut i script.js del 9b) når du scroller.
+   - Ved hover zoomer bildet litt ekstra inn (--hz).
+   - body.svart-hvitt: bildene er svart-hvitt og får farge ved hover.
+     Bare på enheter med mus – på mobil vises fargene alltid.
+   @property gjør at --hz kan animeres mykt.
+   --------------------------------------------------------------------- */
+@property --hz{syntax:"<number>";inherits:false;initial-value:1}
+.album img,.spor-karusell img{
+  transform:translate3d(0,var(--py,0%),0) scale(calc(var(--s,1) * var(--hz,1)));
+  transition:--hz .9s cubic-bezier(.19,1,.22,1),filter .7s ease;
+}
+body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-change:transform}
+.album button:hover img,.spor-karusell button:hover img,
+.album button:focus-visible img,.spor-karusell button:focus-visible img{--hz:1.05}
+@media (hover:hover){
+  body.svart-hvitt .album img,body.svart-hvitt .spor-karusell img{filter:grayscale(1) contrast(1.05)}
+  body.svart-hvitt .album button:hover img,body.svart-hvitt .spor-karusell button:hover img,
+  body.svart-hvitt .album button:focus-visible img,body.svart-hvitt .spor-karusell button:focus-visible img{filter:none}
+}
+
+
+/* ---------------------------------------------------------------------
+   12f. «AKKURAT NÅ» OG VIDEO PÅ FORSIDEN
+   --------------------------------------------------------------------- */
+/* Liten "glass"-boks med pulserende rød prikk */
+.akkurat-na{
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:.35rem .6rem;max-width:100%;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:.5rem 1rem;
+  font-size:clamp(.85rem,1.1vw,1rem);
+}
+.akkurat-na[hidden]{display:none}
+.akkurat-na b{font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em}
+.akkurat-dato{opacity:.65;font-size:.85em}
+.puls{width:10px;height:10px;border-radius:50%;background:var(--aksent);animation:puls 2s infinite}
+/* Prikken sender ut en ring som forsvinner – som et "live"-signal */
+@keyframes puls{
+  0%  {box-shadow:0 0 0 0 rgba(255,37,0,.75)}
+  70% {box-shadow:0 0 0 12px rgba(255,37,0,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,37,0,0)}
+}
+
+/* Videoen dekker hele det store bildet, akkurat som bildene */
+#heroVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 
 /* ---------------------------------------------------------------------
@@ -509,7 +584,12 @@ html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv *
   #forhandsvisning{display:none}
 
   /* Prosjektnavnene litt mindre, så lange navn får plass på én linje */
-  .prosjekter li a,.prosjekt-intro h2{font-size:7.4vw}
+  .prosjekter li a{font-size:7.4vw}
+  .hero-navn{font-size:7.4vw}
+  /* Kontaktsirkelen skjules mens du er på det store bildet øverst,
+     så den ikke dekker teksten nederst (vises igjen når du scroller) */
+  body:not(.forbi-topp) #kontaktSirkel{opacity:0;visibility:hidden}
+  .akkurat-na{border-radius:1rem}
 
   /* Fotoalbumet: to kolonner, litt mindre mellomrom */
   .album{columns:2;column-gap:.5rem}
@@ -543,5 +623,6 @@ html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv *
   .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after,.prosjekter li a::before{animation:none}
   .spor-karusell{overflow-x:auto}   /* karusellen kan scrolles manuelt i stedet */
   .avslor .bokstav,.avslor-linje,.avslor-fade{transition:none}
+  .puls{animation:none}
   #heroBilder img{transition:none}
 }

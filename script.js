@@ -16,8 +16,10 @@
     5. Innhold på prosjektsiden
     6. Store bilder som bytter (øverst på siden)
     7. Prosjektlister og bildet som følger musa
-    8. Lysboks (bilde i stor størrelse)
+    8. Lysboks (bilde i stor størrelse, med bildetekst)
     9. Bildekarusell (forsiden) og fotoalbum (prosjektsiden)
+    9b. Bilder som lever: parallakse når du scroller
+    9c. Båndet som reagerer på scrolling
    10. Tekst som glir inn når du scroller
    11. Logoen som krymper når man scroller
    12. Myk scrolling (Lenis)
@@ -91,8 +93,18 @@ if (SIDE === "prosjekt") {
 
 
 /* ---------------------------------------------------------------------
-   3. FELLES TEKST (begge sider)
+   3. FELLES TEKST OG INNSTILLINGER (begge sider)
    --------------------------------------------------------------------- */
+
+// Effekter som kan slås av og på på redigeringssiden (under «Effekter»).
+// Mangler innstillingen i content.js, er effekten på.
+const INN = Object.assign({ svartHvitt: true, parallakse: true, bandScroll: true }, SITE.innstillinger || {});
+document.body.classList.toggle("svart-hvitt", !!INN.svartHvitt);           // bilder i svart-hvitt til du holder over
+document.body.classList.toggle("parallakse", !!INN.parallakse && !ROLIG);  // bilder som forskyves når du scroller
+
+// Bildetekster: { "images/bilde1.jpg": "Hytta, påsken 2025", … }
+const TEKSTER = SITE.bildetekster || {};
+
 document.title = prosjekt ? prosjekt.navn + " – " + SITE.navn : SITE.navn;
 
 $("logo").textContent = SITE.navn;
@@ -138,6 +150,18 @@ if (SIDE === "forside") {
     p.style.setProperty("--i", i);
     $("omTekst").append(p);
   });
+
+  // «Akkurat nå»-boksen på det store bildet (slås på/av på redigeringssiden)
+  const na = SITE.akkuratNa || {};
+  if (na.vis && na.tekst) {
+    $("akkuratTekst").textContent = na.tekst;
+    if (na.oppdatert) {
+      // Viser datoen teksten sist ble endret, f.eks. "21. des."
+      const d = new Date(na.oppdatert);
+      if (!isNaN(d)) $("akkuratDato").textContent = d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+    }
+    $("akkuratNa").hidden = false;
+  }
 }
 
 
@@ -149,16 +173,20 @@ if (SIDE === "forside") {
 if (SIDE === "prosjekt") {
   if (!prosjekt) {
     // Fant ikke prosjektet (feil adresse, eller navnet er endret)
-    heroLinjer = ["FANT IKKE", "PROSJEKTET"];
+    settTittel($("prosjektNavn"), ["FANT IKKE", "PROSJEKTET"]);
     $("prosjektTekst").append(lag("p", "", "Prosjektet finnes ikke lenger, eller har fått nytt navn."));
     $("albumSeksjon").hidden = true;
+    $("nesteSeksjon").hidden = true;
   } else {
     // Hovedbildet først, deretter albumbildene (uten duplikater), maks 6 på toppen
     storeBilder = [...new Set([prosjekt.bilde, ...liste(prosjekt.bilder)].filter(Boolean))].slice(0, 6);
-    heroLinjer = [prosjekt.navn, prosjekt.undertittel].filter(Boolean);
 
-    settTittel($("prosjektTittel"), [prosjekt.navn]);
-    if (prosjekt.undertittel) $("prosjektUndertittel").textContent = prosjekt.undertittel;
+    // Navnet stort nederst på bildet, undertittelen under
+    settTittel($("prosjektNavn"), [prosjekt.navn]);
+    heroLinjer = [prosjekt.undertittel].filter(Boolean);
+
+    // Ingen tekst → ingen tekstseksjon (da kommer albumet rett under bildet)
+    if (!liste(prosjekt.tekst).length) $("tekstSeksjon").hidden = true;
 
     // Teksten: ett avsnitt per element
     liste(prosjekt.tekst).forEach((t, i) => {
@@ -209,6 +237,20 @@ const bytt = () => {
 };
 bytt();
 setInterval(bytt, 5000);                     // 5000 ms = 5 sekunder
+
+// Video på forsiden (valgfritt). Spilles uten lyd i loop over bildene.
+// Brukes ikke hvis besøkende har slått av animasjoner eller sparer data;
+// da vises bildene i stedet. Feiler videoen, vises også bildene.
+const video = $("heroVideo");
+const sparData = navigator.connection && navigator.connection.saveData;
+if (video && SITE.heroVideo && !ROLIG && !sparData) {
+  video.src = SITE.heroVideo;
+  if (storeBilder[0]) video.poster = storeBilder[0];     // vises mens videoen laster
+  video.hidden = false;
+  video.addEventListener("error", () => { video.remove(); });
+  const p = video.play();                                // noen nettlesere må "dyttes" i gang
+  if (p && p.catch) p.catch(() => {});
+}
 
 
 /* ---------------------------------------------------------------------
@@ -286,9 +328,19 @@ if (SIDE === "forside") lagProsjektliste($("prosjektListe"), PROSJEKTER);
 const lys = $("lysboks"), lysBilde = $("lysBilde");
 let lysListe = [], naa = 0;          // bildene i lysboksen og hvilket som vises
 
+// Viser bildet nr. naa, med bildetekst og teller ("3 / 10")
+function visLysBilde() {
+  const src = lysListe[naa], tekst = TEKSTER[src] || "";
+  lysBilde.src = src;
+  lysBilde.alt = tekst;
+  $("lysTekst").textContent = tekst;
+  $("lysTekst").hidden = !tekst;                          // ingen tekst → ingen boks
+  $("lysTeller").textContent = (naa + 1) + " / " + lysListe.length;
+}
+
 function apne(bilder, n) {
   lysListe = bilder; naa = n;
-  lysBilde.src = lysListe[naa];
+  visLysBilde();
   lys.hidden = false;
   document.body.classList.add("lys-apen");
   stoppScroll(true);
@@ -303,7 +355,7 @@ function lukk() {
 function bla(d) {
   if (!lysListe.length) return;
   naa = (naa + d + lysListe.length) % lysListe.length;
-  lysBilde.src = lysListe[naa];
+  visLysBilde();
 }
 
 // Ett klikk-lytter for hele lysboksen: finner ut hva som ble klikket
@@ -345,7 +397,7 @@ if (karBilder.length) {
       k.type = "button";
       k.setAttribute("aria-label", "Åpne bilde " + (n + 1) + " stort");
       if (klon) { f.setAttribute("aria-hidden", "true"); k.tabIndex = -1; }
-      i.src = src; i.alt = ""; i.loading = "lazy";  // lazy = lastes først når det trengs
+      i.src = src; i.alt = TEKSTER[src] || ""; i.loading = "lazy";  // lazy = lastes først når det trengs
       i.onerror = () => i.remove();
       k.onclick = () => apne(karBilder, n);
       k.append(i); f.append(k); spor.append(f);
@@ -366,13 +418,71 @@ if (prosjekt) {
     const f = lag("figure", "avslor-fade"), k = lag("button"), i = new Image();
     k.type = "button";
     k.setAttribute("aria-label", "Åpne bilde " + (n + 1) + " stort");
-    i.src = src; i.alt = ""; i.loading = "lazy";
+    i.src = src; i.alt = TEKSTER[src] || ""; i.loading = "lazy";
     i.onerror = () => f.remove();
     f.style.setProperty("--i", n % 3);         // små forsinkelser så de ikke kommer helt samtidig
     k.onclick = () => apne(album, n);
     k.append(i); f.append(k);
     $("album").append(f);
   });
+}
+
+
+/* ---------------------------------------------------------------------
+   9b. BILDER SOM LEVER: PARALLAKSE
+   Bildene i albumet og karusellen er litt forstørret (se style.css) og
+   forskyves opp og ned når du scroller, så de ser ut til å ligge
+   "bak" rammen. Svart-hvitt → farge styres helt av CSS.
+   Bare bilder som er synlige regnes på, så det går raskt.
+   --------------------------------------------------------------------- */
+if (document.body.classList.contains("parallakse") && "IntersectionObserver" in window) {
+  const synlige = new Set();
+  const vakt = new IntersectionObserver(el => el.forEach(o =>
+    o.isIntersecting ? synlige.add(o.target) : synlige.delete(o.target)));
+  document.querySelectorAll(".album figure, .spor-karusell figure").forEach(f => vakt.observe(f));
+
+  const STYRKE = 7;   // hvor mye bildene forskyves (% av høyden). Høyere = kraftigere
+  (function parallakse() {
+    const h = innerHeight;
+    synlige.forEach(f => {
+      const r = f.getBoundingClientRect();
+      // -1 når bildet er nederst på skjermen, 0 i midten, 1 øverst
+      const p = (r.top + r.height / 2 - h / 2) / (h / 2 + r.height / 2);
+      const img = f.querySelector("img");
+      if (img) img.style.setProperty("--py", (-p * STYRKE).toFixed(2) + "%");
+    });
+    requestAnimationFrame(parallakse);
+  })();
+}
+
+
+/* ---------------------------------------------------------------------
+   9c. BÅNDET SOM REAGERER PÅ SCROLLING
+   Det røde båndet ruller av seg selv, går fortere jo raskere du
+   scroller, og snur retning når du scroller oppover.
+   (Slås av under «Effekter» – da ruller det jevnt som før.)
+   --------------------------------------------------------------------- */
+const bandSpor = $("band");
+if (INN.bandScroll && !ROLIG) {
+  bandSpor.classList.add("js-styrt");       // slår av CSS-animasjonen
+  let x = 0, retning = 1, sistY = scrollY, ekstra = 0, sistT = performance.now();
+  (function rull(t) {
+    const dt = Math.min(64, t - sistT) / 1000;    // sekunder siden forrige bilde
+    sistT = t;
+    const dy = scrollY - sistY;                   // hvor langt det er scrollet siden sist
+    sistY = scrollY;
+    if (dy > 0) retning = 1;                      // ned → båndet går mot venstre
+    else if (dy < 0) retning = -1;                // opp → båndet går mot høyre
+    // Ekstra fart fra scrollingen, myk opp og ned (0.08 = hvor raskt den roer seg)
+    ekstra += (Math.min(Math.abs(dy) * 45, 2600) - ekstra) * 0.08;
+    const halv = bandSpor.scrollWidth / 2;        // teksten står to ganger, så halvparten = én runde
+    const grunnfart = halv / 30;                  // samme fart som før: én runde på 30 sekunder
+    x -= (grunnfart + ekstra) * retning * dt;
+    if (x <= -halv) x += halv;                    // start på nytt uten hopp
+    if (x > 0) x -= halv;
+    bandSpor.style.transform = "translate3d(" + x + "px,0,0)";
+    requestAnimationFrame(rull);
+  })(performance.now());
 }
 
 
@@ -431,7 +541,16 @@ function startAvsloring() {
   // regner nettleseren dem som usynlige. Derfor følger vi med på elementet
   // rundt (<li>) i stedet, og animerer lenken inni.
   const hvem = new Map();                                 // det vi følger med på → det som skal animeres
-  alle.forEach(e => hvem.set(e.classList.contains("avslor-linje") ? e.parentElement : e, e));
+  alle.forEach(e => {
+    // Tekst på det store bildet øverst er alltid synlig når siden åpnes,
+    // så den glir inn med en gang (uten å vente på at den "kommer inn")
+    if (e.closest(".hero")) {
+      e.classList.add("vist");
+      setTimeout(() => e.classList.add("ferdig"), 2500);
+      return;
+    }
+    hvem.set(e.classList.contains("avslor-linje") ? e.parentElement : e, e);
+  });
 
   avslorer = new IntersectionObserver(elementer => {
     elementer.forEach(o => {
@@ -481,6 +600,16 @@ function plasser() {
 }
 // Kjøres hver gang du scroller
 function oppdater() {
+  if (SIDE === "prosjekt") {
+    // Prosjektsiden går rett på prosjektet: logoen er liten i hjørnet hele tiden.
+    // Når det røde båndet når toppen, skyves logoen ned under det.
+    const bandTopp = $("bandboks").getBoundingClientRect().top;
+    logo.style.top = (16 + Math.max(0, bandH - Math.max(0, bandTopp))) + "px";
+    const pcP = Math.min(1, scrollY / (innerHeight * .8));   // hvit over bildet → rød under
+    logo.style.color = "rgb(255," + Math.round(255 - 218 * pcP) + "," + Math.round(255 * (1 - pcP)) + ")";
+    logo.style.transform = "scale(" + (liten / full) + ")";
+    return;
+  }
   // p går fra 0 til 1 i løpet av de første 75 % av skjermhøyden
   const p = Math.min(1, scrollY / (innerHeight * .75)),
         e = p * p * (3 - 2 * p);                         // "smoothstep" = myk start og slutt
@@ -584,6 +713,12 @@ addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; prikk.style
   requestAnimationFrame(f);
 })();
 
+// Merk når du har scrollet forbi det meste av det store bildet øverst
+// (brukes på mobil for å vise kontaktsirkelen først da)
+const sjekkTopp = () => document.body.classList.toggle("forbi-topp", scrollY > innerHeight * .6);
+addEventListener("scroll", sjekkTopp, { passive: true });
+sjekkTopp();
+
 // Skjul kontaktsirkelen mens bunnen (footeren) er synlig på skjermen
 if ("IntersectionObserver" in window) {
   new IntersectionObserver(([f]) => document.body.classList.toggle("fot-synlig", f.isIntersecting),
@@ -649,14 +784,23 @@ innSkjema.addEventListener("submit", async e => {
    som skal skje når tekst kommer inn på skjermen.
    --------------------------------------------------------------------- */
 let erFerdig = false;
+// Ble siden lastet på nytt (F5 / oppdater)? Da skal forsiden starte helt fra toppen.
+// Nettleseren prøver selv å hoppe tilbake dit du var, så vi tvinger den til toppen.
+const lastetPaNytt = (performance.getEntriesByType("navigation")[0] || {}).type === "reload";
 function ferdig() {
   if (erFerdig) return;
   erFerdig = true;
+  if (lastetPaNytt && SIDE === "forside") {
+    const tilNull = () => { scrollTo(0, 0); if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); };
+    tilNull();
+    setTimeout(tilNull, 80);    // én gang til, i tilfelle nettleseren hopper etter oss
+  }
   mål();
+  // Prosjektsiden har ingen stor logo-intro, så lasteskjermen forsvinner raskt
   setTimeout(() => {
     document.body.classList.add("klar");
     startAvsloring();
-  }, 700);
+  }, SIDE === "prosjekt" ? 100 : 700);
 }
 // Hvis siden allerede er ferdig lastet når denne filen kjører, start med en gang
 if (document.readyState === "complete") ferdig();

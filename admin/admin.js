@@ -224,9 +224,12 @@
 
   // Standardverdier, i tilfelle et felt mangler i content.js
   const STANDARD = {
-    navn: "", epost: "", instagram: "", heroBilder: [], heroTekst: [], band: "",
+    navn: "", epost: "", instagram: "", heroBilder: [], heroVideo: "", heroTekst: [], band: "",
+    akkuratNa: { vis: false, tekst: "", oppdatert: "" },
     prosjekterTittel: [], prosjekter: [], karusellTittel: [], karusell: [],
-    omTittel: [], omTekst: [], fotUndertittel: [], kontaktBand: "", folgOss: "", personvern: "#"
+    omTittel: [], omTekst: [], fotUndertittel: [], kontaktBand: "", folgOss: "", personvern: "#",
+    bildetekster: {},
+    innstillinger: { svartHvitt: true, parallakse: true, bandScroll: true }
   };
 
   async function lastAlt() {
@@ -256,7 +259,12 @@
   // (Koden kommer fra ditt eget repo, så dette er trygt.)
   function lesInnhold(kode) {
     const site = new Function(kode + "\n;return (typeof SITE !== 'undefined') ? SITE : window.SITE;")();
-    const d = { ...STANDARD, ...JSON.parse(JSON.stringify(site)) };   // kopi + manglende felt
+    const std = JSON.parse(JSON.stringify(STANDARD));                  // egen kopi av standardverdiene
+    const d = { ...std, ...JSON.parse(JSON.stringify(site)) };         // kopi + manglende felt
+    // Felt som selv er objekter må fylles ut hver for seg
+    d.akkuratNa = { ...std.akkuratNa, ...(d.akkuratNa || {}) };
+    d.innstillinger = { ...std.innstillinger, ...(d.innstillinger || {}) };
+    d.bildetekster = d.bildetekster || {};
     // Hvert prosjekt får alle feltene (nye felt for prosjektsiden legges til hvis de mangler)
     d.prosjekter = liste(d.prosjekter).map(p => ({
       navn: p.navn || "",
@@ -315,6 +323,26 @@
         oninput: e => { obj[nokkel] = e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); markerEndret(); } }));
   }
 
+  // Avkrysningsboks (på/av). obj[nokkel] blir true eller false.
+  function avkrysning(etikett, nokkel, obj, hjelp) {
+    return el("label", { class: "avkryss" },
+      el("input", { type: "checkbox", checked: !!obj[nokkel],
+        onchange: e => { obj[nokkel] = e.target.checked; markerEndret(); } }),
+      el("span", {}, el("strong", {}, etikett), hjelp ? el("small", {}, hjelp) : null));
+  }
+
+  // Felt for bildetekst. Teksten hører til bildet (filen), så den vises
+  // samme sted uansett hvor bildet brukes (album, karusell …).
+  function bildetekstFelt(sti) {
+    return el("input", { class: "bildetekst", value: data.bildetekster[sti] || "", placeholder: "Bildetekst …",
+      "aria-label": "Bildetekst for " + sti.split("/").pop(),
+      oninput: e => {
+        const v = e.target.value.trim();
+        if (v) data.bildetekster[sti] = v; else delete data.bildetekster[sti];
+        markerEndret();
+      } });
+  }
+
   // En seksjon (boks) med overskrift og innhold
   function seksjon(tittel, hjelp, ...innhold) {
     return el("section", { class: "seksjon" },
@@ -333,10 +361,18 @@
           tekstFelt("Instagram-lenke", "instagram", "https://www.instagram.com/…"),
           tekstFelt("Personvern-lenke", "personvern", "#"))),
 
+      seksjon("Akkurat nå", "En liten boks med pulserende rød prikk nederst på forsidebildet. Datoen oppdateres av seg selv når du endrer teksten.",
+        avkrysning("Vis «Akkurat nå» på forsiden", "vis", data.akkuratNa),
+        el("div", { class: "felter" },
+          el("label", { class: "bred" }, "Tekst",
+            el("input", { value: data.akkuratNa.tekst, placeholder: "f.eks. Vi er på Kreta! 🌞", maxLength: 80,
+              oninput: e => { data.akkuratNa.tekst = e.target.value; data.akkuratNa.oppdatert = new Date().toISOString(); markerEndret(); } })))),
+
       seksjon("Forsiden", "Bildene bytter automatisk hvert 5. sekund. Bruk brede bilder.",
         el("div", { class: "felter" }, linjeFelt("Tekst nederst på forsiden", "heroTekst")),
         el("h3", {}, "Forsidebilder"),
-        bilderekke(data, "heroBilder")),
+        bilderekke(data, "heroBilder"),
+        videoBoks()),
 
       seksjon("Rødt bånd", null,
         el("div", { class: "felter" }, tekstFelt("Tekst i båndet", "band"))),
@@ -360,6 +396,15 @@
           tekstFelt("Tekst i den hvite boksen", "kontaktBand"),
           tekstFelt("Tekst på Instagram-lenken", "folgOss"))),
 
+      seksjon("Effekter", "Slå effektene av og på. Gjelder hele nettsiden.",
+        el("div", { class: "avkryss-liste" },
+          avkrysning("Svart-hvitt til farge", "svartHvitt", data.innstillinger,
+            "Bildene i albumene og karusellen er svart-hvitt og får farge når musa holdes over (på PC)."),
+          avkrysning("Parallakse", "parallakse", data.innstillinger,
+            "Bildene er litt forstørret og forskyves opp og ned når du scroller."),
+          avkrysning("Båndet reagerer på scrolling", "bandScroll", data.innstillinger,
+            "Det røde båndet går fortere når du scroller, og snur når du scroller opp."))),
+
       bibliotekSeksjon(),
       passordSeksjon()
     );
@@ -380,6 +425,7 @@
         ...arr.map((sti, i) => el("div", { class: "bildekort" },
           el("img", { src: bildeUrl(sti), alt: "", loading: "lazy" }),
           el("div", { class: "filnavn", title: sti }, sti.split("/").pop()),
+          bildetekstFelt(sti),
           el("div", { class: "verktoy" },
             el("button", { type: "button", class: "ikon", "aria-label": "Flytt til venstre", disabled: i === 0,
               onclick: () => { flytt(arr, i, i - 1); markerEndret(); tegnRekke(); } }, "◀"),
@@ -474,6 +520,7 @@
           el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" }),
           el("div", { class: "filnavn", title: b.navn }, b.navn),
           el("div", { class: "filnavn" }, steder.length ? "Brukes: " + steder.join(", ") : "Ikke i bruk"),
+          bildetekstFelt(b.sti),
           el("div", { class: "verktoy" },
             el("span"),
             el("button", { type: "button", class: "ikon slett", "aria-label": "Slett " + b.navn + " for godt",
@@ -503,6 +550,7 @@
       settStatus("Sletter " + b.navn + " …");
       await slettFil(b.sti, b.sha, "Slettet bilde " + b.navn);
       bibliotek = bibliotek.filter(x => x !== b);
+      if (data.bildetekster[b.sti]) { delete data.bildetekster[b.sti]; markerEndret(); }
       // Fjern bildet fra alle steder det ble brukt
       if (steder.length) {
         data.heroBilder = liste(data.heroBilder).filter(s => s !== b.sti);
@@ -631,6 +679,70 @@
 
 
   /* -------------------------------------------------------------------
+     10b. VIDEO PÅ FORSIDEN
+     Videoer lastes opp som de er (de gjøres ikke mindre i nettleseren).
+     GitHub tar imot filer opptil 100 MB, men store videoer gjør forsiden
+     treg på mobil. Derfor er grensen her 40 MB, med advarsel over 15 MB.
+     ------------------------------------------------------------------- */
+  const VIDEO_MAKS_MB = 40, VIDEO_ADVARSEL_MB = 15;
+
+  function videoBoks() {
+    const boks = el("div", { class: "video-boks" });
+    const fremdrift = el("p", { class: "fremdrift", role: "status" });
+    const tegnVideo = () => boks.replaceChildren(
+      el("h3", {}, "Video (valgfritt)"),
+      el("p", { class: "hjelp" },
+        "Spilles av uten lyd, i loop, i stedet for bildene over. Bruk MP4, gjerne 10–30 sekunder og under " + VIDEO_ADVARSEL_MB +
+        " MB. Er filen for stor, kan du gjøre den mindre gratis med HandBrake (forhåndsinnstillingen «Fast 1080p30»). " +
+        "Bildene over vises fortsatt hvis videoen ikke kan spilles."),
+      data.heroVideo
+        ? el("div", { class: "video-forhand" },
+            el("video", { src: bildeUrl(data.heroVideo), muted: true, loop: true, autoplay: true, playsInline: true }),
+            el("div", { class: "filnavn" }, data.heroVideo.split("/").pop()))
+        : el("p", { class: "hjelp" }, "Ingen video valgt – forsiden viser bildene."),
+      el("div", { class: "rad" },
+        el("label", { class: "knapp" }, data.heroVideo ? "Bytt video" : "+ Last opp video",
+          el("input", { type: "file", accept: "video/mp4,video/webm", hidden: true,
+            onchange: async e => {
+              const fil = e.target.files[0];
+              e.target.value = "";
+              if (fil) { await lastOppVideo(fil, fremdrift); tegnVideo(); }
+            } })),
+        data.heroVideo
+          ? el("button", { type: "button", class: "knapp fare",
+              onclick: () => { data.heroVideo = ""; markerEndret(); tegnVideo(); } }, "Fjern video")
+          : null),
+      fremdrift);
+    tegnVideo();
+    return boks;
+  }
+
+  async function lastOppVideo(fil, fremdrift) {
+    const mb = fil.size / 1048576;
+    if (mb > VIDEO_MAKS_MB) {
+      fremdrift.textContent = "Videoen er " + mb.toFixed(0) + " MB. Maks er " + VIDEO_MAKS_MB + " MB – gjør den mindre med HandBrake først.";
+      return;
+    }
+    if (mb > VIDEO_ADVARSEL_MB &&
+        !confirm("Videoen er " + mb.toFixed(0) + " MB. Store videoer gjør at forsiden laster tregt på mobil. Laste opp likevel?")) return;
+    fremdrift.textContent = "Laster opp video (" + mb.toFixed(1) + " MB) … dette kan ta et minutt. Ikke lukk siden.";
+    try {
+      const ext = /\.webm$/i.test(fil.name) ? "webm" : "mp4";
+      const grunn = lagSlug(fil.name.replace(/\.[^.]+$/, "")) || "video";
+      const sti = "videos/" + grunn + "-" + Date.now().toString(36) + "." + ext;   // unikt navn
+      const b64 = Base64.fraBytes(new Uint8Array(await fil.arrayBuffer()));
+      await lagreFil(sti, b64, "Lastet opp video " + sti.split("/").pop());
+      lokaleBilder[sti] = URL.createObjectURL(fil);    // forhåndsvisning med en gang
+      data.heroVideo = sti;
+      markerEndret();
+      fremdrift.textContent = "Videoen er lastet opp. Trykk «Lagre endringer» for å vise den på forsiden.";
+    } catch (f) {
+      fremdrift.textContent = "Feil ved opplasting: " + f.message;
+    }
+  }
+
+
+  /* -------------------------------------------------------------------
      11. LAGRE, LOGG UT OG BYTT PASSORD
      ------------------------------------------------------------------- */
 
@@ -647,6 +759,10 @@
    epost            E-postadressen i bunnen og på "Kontakt oss"
    instagram        Lenken bak "Følg oss"
    heroBilder       Bildene som bytter på forsiden (hvert 5. sekund)
+   heroVideo        Valgfri video på forsiden, f.eks. "videos/film.mp4"
+                    (tom = bare bilder)
+   akkuratNa        «Akkurat nå»-boksen: vis (true/false), tekst og
+                    oppdatert (dato, settes automatisk)
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
@@ -667,6 +783,12 @@
    kontaktBand      Teksten i den hvite, rullende boksen i bunnen
    folgOss          Teksten på lenken til Instagram
    personvern       Lenken bak "Personvern"
+   bildetekster     Tekst som vises under bildene i stor visning:
+                    { "images/bilde1.jpg": "Hytta, påsken 2025" }
+   innstillinger    Effekter (true = på, false = av):
+                      svartHvitt  bilder svart-hvitt → farge ved hover
+                      parallakse  bilder forskyves når du scroller
+                      bandScroll  båndet reagerer på scrolling
 
    Bilder ligger i mappen images/ og skrives som "images/filnavn.jpg".
    Husk: tekst står i "anførselstegn", og det skal være komma mellom

@@ -21,9 +21,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 
-<!-- Stilarket. ?v=12 er et versjonsnummer: øk det når du endrer style.css,
+<!-- Stilarket. ?v=13 er et versjonsnummer: øk det når du endrer style.css,
      så nettleseren henter den nye filen i stedet for en gammel kopi. -->
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
+
+<!-- Laster du et prosjekt på nytt, starter nettsiden helt på nytt fra forsiden -->
+<script>
+  if ((performance.getEntriesByType("navigation")[0] || {}).type === "reload") location.replace("./");
+</script>
 </head>
 <!-- data-side forteller script.js at dette er en prosjektside -->
 <body data-side="prosjekt">
@@ -53,19 +58,20 @@
 <!-- TOPPEN: prosjektets bilder som bytter + navnet nederst til venstre -->
 <section id="topp" class="hero">
   <div id="heroBilder"></div>
-  <p id="heroTekst"></p>
+  <div class="hero-bunn">
+    <a class="tilbake" href="./#arbeid">← Alle prosjekter</a>
+    <h1 class="hero-navn" id="prosjektNavn"></h1>   <!-- prosjektnavnet, stort -->
+    <p id="heroTekst"></p>                          <!-- undertittelen -->
+  </div>
 </section>
 
 <!-- Det røde båndet (viser prosjektnavnet) -->
 <div class="band" id="bandboks"><div class="spor" id="band"></div></div>
 
 <main>
-  <!-- Navn, undertittel og tekst om prosjektet -->
-  <section class="prosjekt-intro">
-    <a class="tilbake" href="./#arbeid">← Alle prosjekter</a>
-    <h2 id="prosjektTittel"></h2>
-    <p class="undertittel" id="prosjektUndertittel"></p>
-    <div class="om" id="prosjektTekst"></div>
+  <!-- Teksten om prosjektet (skjules hvis den er tom) -->
+  <section class="prosjekt-tekst om" id="tekstSeksjon">
+    <div id="prosjektTekst"></div>
   </section>
 
   <!-- Fotoalbumet: bildene i kolonner. Klikk for stort bilde -->
@@ -104,6 +110,8 @@
   <button class="bla forrige" type="button" aria-label="Forrige bilde">‹</button>
   <img id="lysBilde" alt="">
   <button class="bla neste" type="button" aria-label="Neste bilde">›</button>
+  <span id="lysTeller" aria-hidden="true"></span>      <!-- "3 / 10" -->
+  <p id="lysTekst" hidden></p>                          <!-- bildetekst (settes på redigeringssiden) -->
 </div>
 
 <!-- Bildet som følger musa over prosjektnavnene (hovedbilde + 3 "spøkelser") -->
@@ -130,7 +138,7 @@
      content.js lastes med et tidsstempel (?t=...) slik at du alltid ser
      siste versjon rett etter at du har lagret endringer. script.js lastes
      først når content.js er ferdig, fordi den trenger innholdet. -->
-<script src="admin/felles.js?v=12"></script>
+<script src="admin/felles.js?v=13"></script>
 <script src="vendor/lenis.min.js?v=1.3.32"></script>
 <script>
   (function(){
@@ -138,7 +146,7 @@
     innhold.src = "content.js?t=" + Date.now();
     innhold.onload = function(){
       var hoved = document.createElement("script");
-      hoved.src = "script.js?v=12";
+      hoved.src = "script.js?v=13";
       document.body.appendChild(hoved);
     };
     document.body.appendChild(innhold);
