@@ -13,8 +13,15 @@
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
-   prosjekter       Listen med prosjekter. "bilde" vises når musa
-                    holdes over navnet. "lenke" kan være "#" eller en adresse
+   prosjekter       Listen med prosjekter. Hvert prosjekt har:
+                      navn        navnet i listen
+                      bilde       hovedbildet (vises ved hover og øverst
+                                  på prosjektsiden)
+                      lenke       tom = egen prosjektside (prosjekt.html),
+                                  eller en adresse til en annen nettside
+                      undertittel f.eks. "Sommeren 2025"
+                      tekst       avsnittene på prosjektsiden
+                      bilder      fotoalbumet på prosjektsiden
    karusellTittel   Overskriften over bildekarusellen
    karusell         Bildene i karusellen, i rekkefølge
    omTittel         Overskriften "Om oss"
@@ -48,12 +55,59 @@ const SITE = {
     "PROSJEKTER"
   ],
   "prosjekter": [
-    { "navn": "SOMMERFERIEN", "lenke": "#", "bilde": "images/bilde5.jpg" },
-    { "navn": "HYTTETUREN", "lenke": "#", "bilde": "images/bilde6.jpg" },
-    { "navn": "JULEAFTEN", "lenke": "#", "bilde": "images/bilde7.jpg" },
-    { "navn": "FJELLTUREN", "lenke": "#", "bilde": "images/bilde8.jpg" },
-    { "navn": "BURSDAGER", "lenke": "#", "bilde": "images/bilde9.jpg" },
-    { "navn": "HVERDAGEN", "lenke": "#", "bilde": "images/bilde10.jpg" }
+    {
+      "navn": "SOMMERFERIEN",
+      "lenke": "",
+      "bilde": "images/bilde5.jpg",
+      "undertittel": "Vietnam",
+      "tekst": [
+        "Tekst på prosjektsiden"
+      ],
+      "bilder": [
+        "images/bilde3.jpg",
+        "images/bilde5.jpg"
+      ]
+    },
+    {
+      "navn": "HYTTETUREN",
+      "lenke": "",
+      "bilde": "images/bilde6.jpg",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": []
+    },
+    {
+      "navn": "JULEAFTEN",
+      "lenke": "",
+      "bilde": "images/bilde7.jpg",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": []
+    },
+    {
+      "navn": "FJELLTUREN",
+      "lenke": "",
+      "bilde": "images/bilde8.jpg",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": []
+    },
+    {
+      "navn": "BURSDAGER",
+      "lenke": "",
+      "bilde": "images/bilde9.jpg",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": []
+    },
+    {
+      "navn": "HVERDAGEN",
+      "lenke": "",
+      "bilde": "images/bilde10.jpg",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": []
+    }
   ],
   "karusellTittel": [
     "FAMILIE-",
