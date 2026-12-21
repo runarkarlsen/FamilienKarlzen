@@ -49,9 +49,6 @@ main section{padding:clamp(3rem,7vw,7rem) var(--pad)}
 h2{color:var(--aksent);font-size:clamp(2.4rem,6vw,5.5rem);margin-bottom:clamp(2rem,5vw,5rem)}
 .prosjekter{padding-top:clamp(7rem,14vw,12rem)} /* plass til den krympede logoen */
 .prosjekter ul{list-style:none}
-.prosjekter li a{display:block;font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.4rem,8.4vw,9.5rem);line-height:1;text-decoration:none;letter-spacing:-.01em;transition:color .2s}
-.prosjekter li a:hover,.prosjekter li a:focus-visible{color:var(--aksent)}
-#forhandsvisning{position:fixed;width:min(24vw,340px);aspect-ratio:4/5;object-fit:cover;pointer-events:none;z-index:20;transform:translate(-50%,-50%)}
 .spor-karusell{overflow:hidden;margin-inline:calc(var(--pad)*-1)}
 .kar-spor{display:flex;width:max-content;animation:rull var(--tid,60s) linear infinite}
 .spor-karusell:hover .kar-spor,body.lys-apen .kar-spor{animation-play-state:paused}
@@ -113,3 +110,20 @@ body.lys-apen{overflow:hidden}
 #lysboks .forrige{left:.4rem;top:50%;transform:translateY(-50%)}
 #lysboks .neste{right:.4rem;top:50%;transform:translateY(-50%)}
 @media (prefers-reduced-motion:reduce){.kar-spor{animation:none}.spor-karusell{overflow-x:auto}}
+
+/* Prosjektnavn: hvit tekst som gradvis blir en kontur med fargeovergang ved hover */
+.prosjekter li a{display:table;position:relative;color:transparent;font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.4rem,8.4vw,9.5rem);line-height:1;text-decoration:none;letter-spacing:-.01em}
+.prosjekter li a::before,.prosjekter li a::after{content:attr(data-text);position:absolute;inset:0;white-space:nowrap}
+.prosjekter li a::before{color:transparent;background:linear-gradient(90deg,#7a2fb5 0%,#2060d8 48%,#ec5a2c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:4px transparent;opacity:0;transition:opacity .4s}
+.prosjekter li a::after{color:#fff;transition:color .4s}
+.prosjekter li a:hover::before,.prosjekter li a:focus-visible::before{opacity:1}
+.prosjekter li a:hover::after,.prosjekter li a:focus-visible::after{color:var(--bg)}
+
+/* Bildet ved hover: følger musa (nede til venstre for pekeren), med rammer som henger etter og trekkes inn */
+#forhandsvisning{position:fixed;inset:0;pointer-events:none;z-index:20;visibility:hidden}
+#forhandsvisning.synlig{visibility:visible}
+.fh{display:block;position:absolute;left:0;top:0;width:min(32vw,500px);aspect-ratio:5/3;object-fit:cover;background-size:cover;background-position:center;opacity:0;transition:opacity .3s;will-change:transform}
+.fh.hoved{outline:1px solid #000}
+.synlig .fh.hoved{opacity:1}
+.synlig .sp1{opacity:.34}.synlig .sp2{opacity:.2}.synlig .sp3{opacity:.1}
+.sp{filter:brightness(.75)}

@@ -27,15 +27,37 @@ SITE.heroBilder.forEach(s=>{const i=new Image();i.src=s;i.alt="";i.onerror=()=>i
 let h=0;const bytt=()=>{const a=hb.children;if(!a.length)return;[...a].forEach(x=>x.classList.remove("synlig"));a[h%a.length].classList.add("synlig");h++};
 bytt();setInterval(bytt,5000);
 
-/* Prosjektliste med bilde ved hover */
-const prev=$("forhandsvisning");
+/* Prosjektliste: tekst blir kontur ved hover, og bildet følger musa med rammer som henger etter */
+const fh=$("forhandsvisning"),hoved=fh.querySelector(".hoved"),
+      lag=[hoved,fh.querySelector(".sp1"),fh.querySelector(".sp2"),fh.querySelector(".sp3")],
+      fart=[.28,.17,.11,.07];                    // lavere tall = henger mer etter
+const pos=lag.map(()=>({x:0,y:0}));
+let cx=0,cy=0,vis=false;
+const OFFSET_X=22,OFFSET_Y=20;                   // bildet ligger oppe til høyre for pekeren
+addEventListener("mousemove",e=>{cx=e.clientX;cy=e.clientY});
+function maal(){return{x:cx+OFFSET_X,y:cy-hoved.offsetHeight-OFFSET_Y}}
+function visBilde(src,e){
+  cx=e.clientX;cy=e.clientY;
+  hoved.src=src;lag.slice(1).forEach(l=>l.style.backgroundImage="url('"+src+"')");
+  const m=maal();
+  pos.forEach((p,i)=>{p.x=m.x+i*70;p.y=m.y+i*55});   // rammene starter litt unna og trekkes inn mot bildet
+  fh.classList.add("synlig");vis=true;
+}
+function skjulBilde(){fh.classList.remove("synlig");vis=false}
+(function f(){
+  if(vis){
+    const m=maal();
+    pos.forEach((p,i)=>{const t=i?pos[i-1]:m;p.x+=(t.x-p.x)*fart[i];p.y+=(t.y-p.y)*fart[i];
+      lag[i].style.transform="translate("+p.x+"px,"+p.y+"px)"});
+  }
+  requestAnimationFrame(f);
+})();
 SITE.prosjekter.forEach(p=>{
   const li=document.createElement("li"),a=document.createElement("a");
-  a.href=p.lenke;a.textContent=p.navn;
+  a.href=p.lenke;a.textContent=p.navn;a.dataset.text=p.navn;
   if(p.bilde){
-    a.addEventListener("mouseenter",()=>{prev.src=p.bilde;prev.hidden=false});
-    a.addEventListener("mouseleave",()=>prev.hidden=true);
-    a.addEventListener("mousemove",e=>{prev.style.left=e.clientX+"px";prev.style.top=e.clientY+"px"});
+    a.addEventListener("mouseenter",e=>visBilde(p.bilde,e));
+    a.addEventListener("mouseleave",skjulBilde);
   }
   li.append(a);$("prosjektListe").append(li);
 });
