@@ -10,6 +10,10 @@
    epost            E-postadressen i bunnen og på "Kontakt oss"
    instagram        Lenken bak "Følg oss"
    heroBilder       Bildene som bytter på forsiden (hvert 5. sekund)
+   heroVideo        Valgfri video på forsiden, f.eks. "videos/film.mp4"
+                    (tom = bare bilder)
+   akkuratNa        «Akkurat nå»-boksen: vis (true/false), tekst og
+                    oppdatert (dato, settes automatisk)
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
@@ -30,6 +34,12 @@
    kontaktBand      Teksten i den hvite, rullende boksen i bunnen
    folgOss          Teksten på lenken til Instagram
    personvern       Lenken bak "Personvern"
+   bildetekster     Tekst som vises under bildene i stor visning:
+                    { "images/bilde1.jpg": "Hytta, påsken 2025" }
+   innstillinger    Effekter (true = på, false = av):
+                      svartHvitt  bilder svart-hvitt → farge ved hover
+                      parallakse  bilder forskyves når du scroller
+                      bandScroll  båndet reagerer på scrolling
 
    Bilder ligger i mappen images/ og skrives som "images/filnavn.jpg".
    Husk: tekst står i "anførselstegn", og det skal være komma mellom
@@ -45,11 +55,17 @@ const SITE = {
     "images/bilde3.jpg",
     "images/bilde4.jpg"
   ],
+  "heroVideo": "",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
   ],
   "band": "HVA VI GJØR",
+  "akkuratNa": {
+    "vis": false,
+    "tekst": "",
+    "oppdatert": ""
+  },
   "prosjekterTittel": [
     "UTVALGTE",
     "PROSJEKTER"
@@ -115,9 +131,9 @@ const SITE = {
   ],
   "karusell": [
     "images/bilde1.jpg",
-    "images/bilde2.jpg",
     "images/bilde3.jpg",
     "images/bilde4.jpg",
+    "images/bilde2.jpg",
     "images/bilde5.jpg",
     "images/bilde6.jpg",
     "images/bilde7.jpg",
@@ -139,5 +155,11 @@ const SITE = {
   ],
   "kontaktBand": "KONTAKT OSS",
   "folgOss": "FØLG OSS",
-  "personvern": "#"
+  "personvern": "#",
+  "bildetekster": {},
+  "innstillinger": {
+    "svartHvitt": true,
+    "parallakse": true,
+    "bandScroll": true
+  }
 };
