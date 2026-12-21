@@ -221,13 +221,21 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
 .prosjekter li a::before,.prosjekter li a::after{content:attr(data-text);position:absolute;inset:0;white-space:nowrap}
 .prosjekter li a::before{
   color:transparent;
-  background:linear-gradient(90deg,#7a2fb5 0%,#2060d8 48%,#ec5a2c 100%);
+  /* Fargeovergangen er tre ganger så bred som teksten (background-size 300 %),
+     og den glir sakte frem og tilbake, så fargene vandrer gjennom bokstavene. */
+  background:linear-gradient(100deg,#7a2fb5 0%,#2060d8 18%,#3b3fd6 30%,#ec5a2c 48%,#b0627a 62%,#2e80e2 80%,#7a2fb5 100%);
+  background-size:300% 100%;
   -webkit-background-clip:text;background-clip:text;   /* fargeovergangen fylles kun inn i bokstavene */
   -webkit-text-stroke:4px transparent;                 /* tykk kant som viser fargeovergangen */
   opacity:0;transition:opacity .4s;
+  animation:prosjekt-farge 9s ease-in-out infinite alternate paused;   /* står stille til du holder musa over */
 }
 .prosjekter li a::after{color:#fff;transition:color .4s}
-.prosjekter li a:hover::before,.prosjekter li a:focus-visible::before{opacity:1}
+.prosjekter li a:hover::before,.prosjekter li a:focus-visible::before{opacity:1;animation-play-state:running}
+@keyframes prosjekt-farge{
+  from{background-position:0% 50%}
+  to  {background-position:100% 50%}
+}
 .prosjekter li a:hover::after,.prosjekter li a:focus-visible::after{color:var(--bg)}
 
 /* Bildet som følger musa når du holder over et prosjektnavn.
@@ -265,8 +273,8 @@ body.lys-apen{overflow:hidden}     /* siden bak kan ikke scrolles mens bildet er
    --fot-drift : tiden for de myke skyggene.
    --------------------------------------------------------------------- */
 footer{
-  --fot-fart:70s;
-  --fot-drift:41s;
+  --fot-fart:140s;     /* ca. 2 1/3 minutt én vei */
+  --fot-drift:80s;
   position:relative;z-index:2;
   overflow:hidden;      /* fargelaget er større enn footeren – klipp bort resten */
   isolation:isolate;    /* gjør at z-index:-1 havner bak innholdet, men inni footeren */
@@ -303,9 +311,11 @@ footer::after{
   animation:fot-drift var(--fot-drift) ease-in-out infinite alternate;
 }
 /* skewX gir de skrå båndene. Laget flyttes en tredjedel til venstre og tilbake. */
+/* Fargene glir på skrå: mot venstre og litt nedover, så tilbake igjen.
+   translate(x, y) i % regnes av lagets egen bredde og høyde. */
 @keyframes fot-flyt{
-  from{transform:translateX(0) skewX(-10deg)}
-  to  {transform:translateX(-33.3333%) skewX(-10deg)}
+  from{transform:translate(0,-7%) skewX(-10deg)}
+  to  {transform:translate(-33.3333%,7%) skewX(-10deg)}
 }
 /* Skyggene beveger seg i en liten "åttetall"-bane, frem og tilbake */
 @keyframes fot-drift{
@@ -439,7 +449,7 @@ body.fot-synlig #kontaktSirkel{opacity:0;visibility:hidden}
    --------------------------------------------------------------------- */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after{animation:none}
+  .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after,.prosjekter li a::before{animation:none}
   .spor-karusell{overflow-x:auto}   /* karusellen kan scrolles manuelt i stedet */
   #heroBilder img{transition:none}
 }

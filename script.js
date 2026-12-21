@@ -303,6 +303,19 @@ function veksle(vis) {
 knapp.onclick = () => veksle(meny.hidden);
 meny.querySelectorAll("a").forEach(a => a.onclick = () => veksle(false));
 
+/* "Hjem" (i menyen, i bunnen og logoen) skal alltid gå helt til toppen.
+   Forsiden står "sticky", så en vanlig #hjem-lenke stopper ikke alltid
+   helt øverst. Derfor scroller vi selv til punkt 0. */
+document.querySelectorAll('a[href="#hjem"]').forEach(lenke => {
+  lenke.addEventListener("click", e => {
+    e.preventDefault();                       // stopp den vanlige hoppingen
+    veksle(false);                            // lukk menyen hvis den er åpen
+    const rolig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollTo({ top: 0, behavior: rolig ? "auto" : "smooth" });
+    history.replaceState(null, "", location.pathname + location.search);   // fjern #hjem fra adressen
+  });
+});
+
 addEventListener("keydown", e => {
   if (e.key === "Escape") { veksle(false); lukk(); lukkInnlogging(); }
   if (!lys.hidden) {

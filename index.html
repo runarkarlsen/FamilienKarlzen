@@ -20,9 +20,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 
-<!-- Stilarket. ?v=10 er et versjonsnummer: øk det når du endrer style.css,
+<!-- Stilarket. ?v=11 er et versjonsnummer: øk det når du endrer style.css,
      så nettleseren henter den nye filen i stedet for en gammel kopi. -->
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -126,14 +126,14 @@
      content.js lastes med et tidsstempel (?t=...) slik at du alltid ser
      siste versjon rett etter at du har lagret endringer. script.js lastes
      først når content.js er ferdig, fordi den trenger innholdet. -->
-<script src="admin/felles.js?v=10"></script>
+<script src="admin/felles.js?v=11"></script>
 <script>
   (function(){
     var innhold = document.createElement("script");
     innhold.src = "content.js?t=" + Date.now();
     innhold.onload = function(){
       var hoved = document.createElement("script");
-      hoved.src = "script.js?v=10";
+      hoved.src = "script.js?v=11";
       document.body.appendChild(hoved);
     };
     document.body.appendChild(innhold);
