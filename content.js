@@ -53,7 +53,8 @@ const SITE = {
     "images/bilde1.jpg",
     "images/bilde2.jpg",
     "images/bilde3.jpg",
-    "images/bilde4.jpg"
+    "images/bilde4.jpg",
+    "images/1000059180.jpg"
   ],
   "heroVideo": "",
   "heroTekst": [
