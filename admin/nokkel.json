@@ -1,10 +1,25 @@
 {
-  "beskrivelse": "Kryptert GitHub-nøkkel for redigeringssiden. Kan ikke leses uten riktig brukernavn og passord.",
+  "versjon": 2,
+  "beskrivelse": "Innlogging for redigeringssiden. Hver bruker har en kryptert kopi av GitHub-nøkkelen, låst med egen e-post og passord. Kan ikke leses uten dem.",
   "eier": "runarkarlsen",
   "repo": "familienkarlzen",
   "gren": "main",
-  "salt": "D9Y81rbyI7PQ/yiTyLAaWQ==",
-  "iv": "V4NQgGIjJnPHsL66",
-  "data": "uEYNDcPMlaPyySENyy4LpUaKZ4Nc6Qz/hBDjnsrlH/G/okMOcD3WNBjhxZVGrGEcKuVt8GTrV3ZPchV3jxJ5oJ/Oq9LPlbCHq8RszgQgo16Qc0FfcN6RdZw6SQKC6MDdURjgnL7XkWzLOcEICg==",
-  "oppdatert": "2026-12-21T18:58:15.664Z"
+  "brukere": [
+    {
+      "id": "dd60f981c49885096392d55122064bf2fd27f14d38a5052f5470fe5a22d3d123",
+      "navn": "Runar",
+      "epostHint": "r***@familienkarlsen.no",
+      "rolle": "admin",
+      "salt": "fxoodVsEWB/nyo02obZkPw==",
+      "iv": "3S4h0F/uSv8XmFzg",
+      "data": "eyOKEKUvughgqmQxb7zvb4Un83UDgG/WJoXp1T6KjzB9Mr91356koU8LS6CPLfz6H+Icyp01kZLndrPIxhMHIjMWAMm7Yij6yS9oa1mWAlk7n2fBlP9/K8SS2TN06E+zBqn3ZURkCmPUAXL8gw==",
+      "gjenoppretting": {
+        "salt": "gb8iLFjpj4150jK/aaSZCg==",
+        "iv": "mP/brSP1DlUv7lzk",
+        "data": "KHDRLF1NlaX7/8kS+//ipLfF9qp2BMWsjq+bAS+oZvZhUb1A/3uGtk2iz8m9RwdueObXpHhHw99BtTLmb3Uybj2xpQ7hPJZXyAkjXj1MEa64ME+seOR98pTjdplm1OCC5rDVKGvXFdr9I4I6AQ=="
+      },
+      "oppdatert": "2026-12-22T07:40:59.092Z"
+    }
+  ],
+  "oppdatert": "2026-12-22T07:40:59.629Z"
 }
