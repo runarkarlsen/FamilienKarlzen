@@ -17,6 +17,8 @@
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
+   antallPaForsiden Hvor mange prosjekter som vises på forsiden (0 = alle).
+                    Resten vises på siden «Alle prosjekter».
    prosjekter       Listen med prosjekter. Hvert prosjekt har:
                       navn        navnet i listen
                       bilde       hovedbildet (vises ved hover og øverst
@@ -26,6 +28,7 @@
                       undertittel f.eks. "Sommeren 2025"
                       tekst       avsnittene på prosjektsiden
                       bilder      fotoalbumet på prosjektsiden
+                      skjult      true = arkivert (vises ikke på nettsiden)
    karusellTittel   Overskriften over bildekarusellen
    karusell         Bildene i karusellen, i rekkefølge
    omTittel         Overskriften "Om oss"
@@ -47,16 +50,15 @@
    hvert element i en liste [ ... ].
    ===================================================================== */
 const SITE = {
+  "antallPaForsiden": 0,
   "navn": "FAMILIENKARLSEN",
   "epost": "hei@familienkarlsen.no",
   "instagram": "https://www.instagram.com/",
   "heroBilder": [
     "images/1000059180.jpg",
-    "images/bilde1.jpg",
-    "images/bilde2.jpg",
     "images/bilde3.jpg"
   ],
-  "heroVideo": "videos/videoheader1-mxydnqti.mp4",
+  "heroVideo": "videos/videoheader2-mxyh04vr.mp4",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
@@ -83,7 +85,8 @@ const SITE = {
       "bilder": [
         "images/bilde3.jpg",
         "images/bilde5.jpg"
-      ]
+      ],
+      "skjult": false
     },
     {
       "navn": "HYTTETUREN",
@@ -91,7 +94,8 @@ const SITE = {
       "bilde": "images/bilde6.jpg",
       "undertittel": "",
       "tekst": [],
-      "bilder": []
+      "bilder": [],
+      "skjult": false
     },
     {
       "navn": "JULEAFTEN",
@@ -99,7 +103,8 @@ const SITE = {
       "bilde": "images/bilde7.jpg",
       "undertittel": "",
       "tekst": [],
-      "bilder": []
+      "bilder": [],
+      "skjult": false
     },
     {
       "navn": "FJELLTUREN",
@@ -107,7 +112,8 @@ const SITE = {
       "bilde": "images/bilde8.jpg",
       "undertittel": "",
       "tekst": [],
-      "bilder": []
+      "bilder": [],
+      "skjult": false
     },
     {
       "navn": "BURSDAGER",
@@ -115,7 +121,8 @@ const SITE = {
       "bilde": "images/bilde9.jpg",
       "undertittel": "",
       "tekst": [],
-      "bilder": []
+      "bilder": [],
+      "skjult": false
     },
     {
       "navn": "HVERDAGEN",
@@ -123,7 +130,8 @@ const SITE = {
       "bilde": "images/bilde10.jpg",
       "undertittel": "",
       "tekst": [],
-      "bilder": []
+      "bilder": [],
+      "skjult": false
     }
   ],
   "karusellTittel": [
