@@ -50,7 +50,23 @@
       },
       "maaBytte": true,
       "oppdatert": "2026-12-22T12:28:08.373Z"
+    },
+    {
+      "id": "3a8538a43dbaccc56368be836a7612aa59f2ea84ebb670b4d0cb83a368689317",
+      "navn": "Tanja",
+      "epostHint": "t***@familienkarlsen.no",
+      "rolle": "redaktor",
+      "salt": "TGjLJrvT4c1mPDg9KxRNQQ==",
+      "iv": "3o09I9K7O2j0YhR0",
+      "data": "2trUtdLalPmCJil8dO841O4GsXqOZ9vPisPeu3FF/jOYzKFxdKVAHcXQNpvY2a4shzcN1IcWKqzeD2OEf98YTr4PbGkP+yb5n9m8X1ZzPJGASbDH6UhF4JPPxMGSMx7QozhQsDxeIEKQijKBBA==",
+      "gjenoppretting": {
+        "salt": "i+63BDnupefEBfJpsZnVpg==",
+        "iv": "wuYT9+N9IMPiVJaR",
+        "data": "ME/KeLdo7zwDsz+jOSGM9TvxsPbYz0fzQjN+uRhZpcih3nqdKXzMrSKIuvNJ0PZlOjs4dUxZdD4j9+hnSo8tCMDytOFZsGnKMR7N6kW6Ln43Fj9cuyaZgE7/Hxf0M07QoD/7Y4r1YJ3zz/MPoQ=="
+      },
+      "maaBytte": true,
+      "oppdatert": "2026-12-22T12:28:54.890Z"
     }
   ],
-  "oppdatert": "2026-12-22T12:28:08.373Z"
+  "oppdatert": "2026-12-22T12:28:54.890Z"
 }
