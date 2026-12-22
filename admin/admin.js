@@ -336,6 +336,7 @@
       ]);
       innholdSha = fil.sha;
       data = lesInnhold(Base64.tilTekst(fil.content));
+      if (!(await sjekkInnlogging())) return;   // innloggingen er utdatert → logg inn på nytt
 
       // Bare bildefiler under images/ tas med i biblioteket
       bibliotek = liste(tre.tree)
@@ -349,6 +350,31 @@
       $("innhold").replaceChildren(el("p", { class: "melding feil" }, "Klarte ikke å hente innholdet: " + feil.message));
       settStatus("Feil", "feil");
     }
+  }
+
+  /* SJEKK INNLOGGINGEN
+     En innlogging gjort med en eldre utgave av siden (f.eks. fra en
+     lagret kopi i nettleseren) mangler rolle og e-post. Her finner vi ut
+     hva som faktisk gjelder ved å se på nokkel.json:
+     - Gammel fil (ett brukernavn)  → du er administrator, og får tilbud om å oppgradere.
+     - Ny fil (flere brukere)        → du må logge inn på nytt med e-post.
+     Returnerer false hvis man må logge inn på nytt. */
+  async function sjekkInnlogging() {
+    if (okt.id || okt.gammel) return true;          // innlogging fra ny utgave – alt i orden
+    try {
+      const { fil } = await hentNokkelfil();
+      if (!Array.isArray(fil.brukere)) {
+        okt.gammel = true;
+        okt.rolle = "admin";
+        Innlogging.lagreOkt(okt);
+        return true;
+      }
+    } catch (_) { /* finner vi ikke ut, logger vi inn på nytt for sikkerhets skyld */ }
+    Innlogging.loggUt();
+    okt = null;
+    vis("Login");
+    melding("loginMelding", "Innloggingen er oppdatert. Logg inn på nytt med e-post og passord.", "ok");
+    return false;
   }
 
   // Kjører koden i content.js og henter ut SITE-objektet.
@@ -537,7 +563,7 @@
             "Det røde båndet går fortere når du scroller, og snur når du scroller opp."))),
 
       bibliotekSeksjon(),
-      ...kontoSeksjoner()
+      ...kontoSeksjoner().filter(Boolean)        // filter(Boolean) fjerner tomme seksjoner
     );
   }
 
@@ -1139,8 +1165,10 @@
   // Oppgradering fra gammel innlogging (brukernavn) til e-post og flere brukere
   function oppgraderSeksjon() {
     const skjema = el("form", { class: "felter" },
-      el("label", {}, "Ditt navn", el("input", { name: "navn", required: true, value: okt.bruker || "" })),
-      el("label", {}, "Din e-post", el("input", { name: "epost", type: "email", required: true, autocomplete: "email" })),
+      el("label", {}, "Ditt navn", el("input", { name: "navn", required: true, placeholder: "f.eks. Runar",
+        value: Brukere.erEpost(okt.bruker || "") ? "" : (okt.bruker || "") })),
+      el("label", {}, "Din e-post", el("input", { name: "epost", type: "email", required: true, autocomplete: "email",
+        value: Brukere.erEpost(okt.bruker || "") ? okt.bruker : "" })),
       el("label", {}, "Passord (nytt eller det samme, minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
       el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
       el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp hoved" }, "Oppgrader innloggingen")),
