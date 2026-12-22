@@ -156,7 +156,7 @@ const SITE = {
     "Karlsens"
   ],
   "omTekst": [
-    "Vi er en ikke så fullt vanlig familie, men vi liker å tro det! Her er noen bilder 😘"
+    "Vi er en ikke så fullt vanlig familie, men vi liker å tro det! \nHer er noen bilder 😘"
   ],
   "fotUndertittel": [
     "FAMILIE",
