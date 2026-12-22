@@ -38,6 +38,7 @@
                     { "images/bilde1.jpg": "Hytta, påsken 2025" }
    innstillinger    Effekter (true = på, false = av):
                       svartHvitt  bilder svart-hvitt → farge ved hover
+                      svartHvittMobil  samme på mobil: farge midt på skjermen
                       parallakse  bilder forskyves når du scroller
                       bandScroll  båndet reagerer på scrolling
 
@@ -55,7 +56,7 @@ const SITE = {
     "images/bilde2.jpg",
     "images/bilde3.jpg"
   ],
-  "heroVideo": "",
+  "heroVideo": "videos/videoheader1-mxydnqti.mp4",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
@@ -160,6 +161,7 @@ const SITE = {
   "bildetekster": {},
   "innstillinger": {
     "svartHvitt": true,
+    "svartHvittMobil": true,
     "parallakse": true,
     "bandScroll": true
   }
