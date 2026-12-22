@@ -72,15 +72,6 @@ const SITE = {
   ],
   "prosjekter": [
     {
-      "navn": "NYTT PROSJEKT",
-      "lenke": "",
-      "bilde": "",
-      "undertittel": "",
-      "tekst": [],
-      "bilder": [],
-      "skjult": false
-    },
-    {
       "navn": "Vietnam",
       "lenke": "",
       "bilde": "",
