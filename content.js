@@ -129,7 +129,7 @@ const SITE = {
     }
   ],
   "karusellTittel": [
-    "Vietnam"
+    "ALBUMET"
   ],
   "karusell": [
     "images/vietnam/img-5812.jpg",
