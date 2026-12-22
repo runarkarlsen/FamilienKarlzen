@@ -54,6 +54,29 @@
     m.className = "melding " + type;
   }
 
+  /* PASSORDKRAV (selve kravene står i felles.js → Brukere.KRAV)
+     sjekkPassord: gir en feilmelding, eller "" hvis alt er i orden.
+     kravListe: en liten liste under passordfeltet som får grønne haker
+     etter hvert som kravene oppfylles mens man skriver. */
+  function sjekkPassord(p1, p2) {
+    const mangler = Brukere.passordFeil(p1);
+    if (mangler.length) return "Passordet oppfyller ikke kravene. Mangler: " + mangler.join(", ") + ".";
+    if (p2 !== undefined && p1 !== p2) return "Passordene er ikke like.";
+    return "";
+  }
+  function kravListe(input) {
+    const punkter = Brukere.KRAV.map(k => el("li", {}, k.tekst));
+    const oppdater = () => Brukere.KRAV.forEach((k, i) => punkter[i].classList.toggle("ok", k.ok(input.value)));
+    input.addEventListener("input", oppdater);
+    oppdater();
+    return el("ul", { class: "krav", "aria-label": "Krav til passordet" }, ...punkter);
+  }
+  // Legger kravlisten under et passordfelt (feltet ligger inni en <label>)
+  function medKrav(label) {
+    const input = label.querySelector("input");
+    return el("div", { class: "med-krav" }, label, kravListe(input));
+  }
+
   // Viser status i verktøylinjen øverst
   function settStatus(tekst, type = "") {
     const s = $("status");
@@ -81,7 +104,7 @@
   let okt = null;
 
   function vis(navn) {
-    ["Login", "Oppsett", "Glemt", "Rediger"].forEach(n => $("vis" + n).hidden = (n !== navn));
+    ["Login", "Oppsett", "Glemt", "Bytt", "Rediger"].forEach(n => $("vis" + n).hidden = (n !== navn));
   }
 
   // Bestemmer hva som skal vises når siden åpnes (eller adressen endres)
@@ -89,7 +112,12 @@
     if (location.hash === "#oppsett") { vis("Oppsett"); return; }
     if (location.hash === "#glemt") { vis("Glemt"); $("glemtSkjema").epost.focus(); return; }
     okt = Innlogging.hentOkt();
-    if (okt) {
+    if (okt && okt.maaBytte) {
+      // Midlertidig passord: må velge eget passord før man kommer videre
+      vis("Bytt");
+      $("byttHvem").textContent = okt.bruker;
+      $("byttSkjema").passord.focus();
+    } else if (okt) {
       vis("Rediger");
       if (!data) lastAlt();          // hent innholdet første gang
     } else {
@@ -98,6 +126,10 @@
     }
   }
   addEventListener("hashchange", start);
+
+  // Kravlister under passordfeltene i de faste skjemaene (oppsett, glemt, bytt)
+  document.querySelectorAll("input[data-krav]").forEach(i => i.closest("label").after(kravListe(i)));
+
   const tilbakeTilStart = () => { history.replaceState(null, "", location.pathname); start(); };
 
 
@@ -126,6 +158,36 @@
     }
   });
 
+  /* MÅ BYTTE PASSORD
+     Brukere som har fått et passord av en administrator (laget automatisk
+     eller skrevet inn), må velge sitt eget første gang de logger inn. */
+  $("byttSkjema").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, knapp = f.querySelector("button[type=submit]");
+    const feil = sjekkPassord(f.passord.value, f.passord2.value);
+    if (feil) { melding("byttMelding", feil, "feil"); return; }
+    knapp.disabled = true;
+    try {
+      melding("byttMelding", "Lagrer …");
+      await endreNokkelfil(async fil => {
+        const meg = fil.brukere.find(b => b.id === okt.id);
+        if (!meg) throw new Error("Fant ikke kontoen din.");
+        Object.assign(meg, await Krypto.krypter(okt.token, okt.epost, f.passord.value),
+          { maaBytte: false, oppdatert: new Date().toISOString() });
+      }, "Valgte eget passord (" + okt.bruker + ")");
+      okt.maaBytte = false;
+      Innlogging.lagreOkt(okt);
+      f.reset();
+      melding("byttMelding", "");
+      start();
+    } catch (feil2) {
+      melding("byttMelding", feil2.message, "feil");
+    } finally {
+      knapp.disabled = false;
+    }
+  });
+  $("byttLoggUt").onclick = () => { Innlogging.loggUt(); location.href = "../"; };
+
   /* GLEMT PASSORD
      Det finnes ingen server som kan sende e-post, så man bruker i stedet
      gjenopprettingskoden man fikk da kontoen ble laget. Koden låser opp
@@ -135,7 +197,7 @@
   $("glemtSkjema").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, knapp = f.querySelector("button[type=submit]");
-    if (f.passord.value !== f.passord2.value) { melding("glemtMelding", "Passordene er ikke like.", "feil"); return; }
+    { const feil = sjekkPassord(f.passord.value, f.passord2.value); if (feil) { melding("glemtMelding", feil, "feil"); return; } }
     knapp.disabled = true;
     try {
       melding("glemtMelding", "Sjekker koden … (tar et par sekunder)");
@@ -177,7 +239,7 @@
     e.preventDefault();
     const f = e.target, knapp = f.querySelector("button[type=submit]");
     if (!Brukere.erEpost(f.epost.value)) { melding("oppsettMelding", "Skriv en gyldig e-postadresse.", "feil"); return; }
-    if (f.passord.value !== f.passord2.value) { melding("oppsettMelding", "Passordene er ikke like.", "feil"); return; }
+    { const feil = sjekkPassord(f.passord.value, f.passord2.value); if (feil) { melding("oppsettMelding", feil, "feil"); return; } }
     knapp.disabled = true;
     try {
       // Midlertidig innlogging med nøkkelen som ble limt inn
@@ -1169,14 +1231,14 @@
         value: Brukere.erEpost(okt.bruker || "") ? "" : (okt.bruker || "") })),
       el("label", {}, "Din e-post", el("input", { name: "epost", type: "email", required: true, autocomplete: "email",
         value: Brukere.erEpost(okt.bruker || "") ? okt.bruker : "" })),
-      el("label", {}, "Passord (nytt eller det samme, minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
-      el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
+      medKrav(el("label", {}, "Passord (nytt eller det samme)", el("input", { name: "passord", type: "password", required: true, autocomplete: "new-password" }))),
+      el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, autocomplete: "new-password" })),
       el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp hoved" }, "Oppgrader innloggingen")),
       el("p", { class: "melding bred", id: "oppgraderMelding", role: "status" }));
     skjema.addEventListener("submit", async e => {
       e.preventDefault();
       const f = e.target;
-      if (f.passord.value !== f.passord2.value) { melding("oppgraderMelding", "Passordene er ikke like.", "feil"); return; }
+      { const feil = sjekkPassord(f.passord.value, f.passord2.value); if (feil) { melding("oppgraderMelding", feil, "feil"); return; } }
       try {
         melding("oppgraderMelding", "Lagrer …");
         const kode = Brukere.lagKode();
@@ -1204,8 +1266,8 @@
   // Min konto: bytt passord og lag ny gjenopprettingskode
   function minKontoSeksjon() {
     const passordSkjema = el("form", { class: "felter" },
-      el("label", {}, "Nytt passord (minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
-      el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
+      medKrav(el("label", {}, "Nytt passord", el("input", { name: "passord", type: "password", required: true, autocomplete: "new-password" }))),
+      el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, autocomplete: "new-password" })),
       el("div", { class: "bred rad" },
         el("button", { type: "submit", class: "knapp" }, "Bytt passord"),
         el("button", { type: "button", class: "knapp", onclick: nyKodeForMeg }, "Lag ny gjenopprettingskode")),
@@ -1213,7 +1275,7 @@
     passordSkjema.addEventListener("submit", async e => {
       e.preventDefault();
       const f = e.target;
-      if (f.passord.value !== f.passord2.value) { melding("kontoMelding", "Passordene er ikke like.", "feil"); return; }
+      { const feil = sjekkPassord(f.passord.value, f.passord2.value); if (feil) { melding("kontoMelding", feil, "feil"); return; } }
       try {
         melding("kontoMelding", "Lagrer …");
         await endreNokkelfil(async fil => {
@@ -1241,6 +1303,34 @@
       }, "Ny gjenopprettingskode (" + okt.bruker + ")");
       visKode({ tittel: "Ny gjenopprettingskode", tekst: "Ta vare på koden. Den vises bare nå.", linjer: [["Gjenopprettingskode", kode]] });
     } catch (feil) { melding("kontoMelding", feil.message, "feil"); }
+  }
+
+  /* VALG AV PASSORD for nye brukere / nytt passord:
+     «Lag automatisk» (anbefalt) eller «Skriv selv». Uansett er passordet
+     midlertidig – brukeren må velge sitt eget ved første innlogging. */
+  function passordValg(navn) {
+    const eget = el("input", { name: "egetPassord", type: "text", autocomplete: "off", spellcheck: false, placeholder: "Skriv passordet" });
+    const egetBoks = el("div", { class: "eget-passord", hidden: true },
+      medKrav(el("label", {}, "Midlertidig passord", eget)));
+    const valg = (verdi, tekst, sjekket) => el("label", { class: "avkryss liten-avkryss" },
+      el("input", { type: "radio", name: "passordValg", value: verdi, checked: sjekket,
+        onchange: () => { egetBoks.hidden = verdi !== "selv"; if (verdi === "selv") eget.focus(); } }),
+      el("span", {}, tekst));
+    return el("fieldset", { class: "bred passord-valg" },
+      el("legend", {}, "Passord"),
+      valg("auto", "Lag passord automatisk (anbefalt)", true),
+      valg("selv", "Skriv passordet selv", false),
+      egetBoks,
+      el("p", { class: "hjelp" }, "Passordet er midlertidig: brukeren må velge sitt eget første gang hun/han logger inn."));
+  }
+  // Henter passordet som er valgt i skjemaet (eller "" og en feilmelding)
+  function hentValgtPassord(skjema, meldingId) {
+    const valgt = skjema.querySelector("input[name=passordValg]:checked");
+    if (!valgt || valgt.value === "auto") return Brukere.lagPassord();
+    const pw = skjema.querySelector("input[name=egetPassord]").value;
+    const feil = sjekkPassord(pw);
+    if (feil) { melding(meldingId, feil, "feil"); return ""; }
+    return pw;
   }
 
   // Brukere (bare administratorer): liste, legg til, nytt passord, rolle, fjern
@@ -1278,6 +1368,7 @@
           el("option", { value: "redaktor" }, "Redaktør"),
           el("option", { value: "admin" }, "Administrator"))),
       el("p", { class: "hjelp bred" }, "Redaktør kan endre tekst, bilder og prosjekter. Administrator kan i tillegg legge til og fjerne brukere."),
+      passordValg("ny"),
       el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp hoved" }, "+ Legg til bruker")));
     nySkjema.addEventListener("submit", async e => {
       e.preventDefault();
@@ -1285,12 +1376,14 @@
       if (!Brukere.erEpost(f.epost.value)) { melding("brukerMelding", "Skriv en gyldig e-postadresse.", "feil"); return; }
       try {
         melding("brukerMelding", "Lager bruker …");
-        const passord = Brukere.lagPassord(), kode = Brukere.lagKode();
+        const passord = hentValgtPassord(f, "brukerMelding");
+        if (!passord) return;
+        const kode = Brukere.lagKode();
         const id = await Brukere.id(f.epost.value);
         const navn = f.navn.value.trim(), epost = f.epost.value.trim().toLowerCase();
         await endreNokkelfil(async fil => {
           if (fil.brukere.some(b => b.id === id)) throw new Error("Det finnes allerede en bruker med denne e-posten.");
-          fil.brukere.push(await Brukere.lagPost(okt.token, { navn, epost, rolle: f.rolle.value, passord, kode }));
+          fil.brukere.push(await Brukere.lagPost(okt.token, { navn, epost, rolle: f.rolle.value, passord, kode, maaBytte: true }));
         }, "La til bruker " + navn);
         f.reset();
         melding("brukerMelding", "");
@@ -1298,7 +1391,7 @@
           tittel: navn + " er lagt til",
           tekst: "Gi dette til " + navn + " på en trygg måte (f.eks. SMS eller muntlig – ikke i en offentlig chat). " +
                  navn + " logger inn via «Logg inn» i menyen på nettsiden (virker om ca. 1 minutt), " +
-                 "og bør bytte passordet under «Min konto».",
+                 "og må da velge sitt eget passord før noe annet.",
           linjer: [["E-post", epost], ["Midlertidig passord", passord], ["Gjenopprettingskode", kode]],
           ferdig: tegnBrukere
         });
@@ -1309,23 +1402,28 @@
     // trengs for å låse nøkkelen (den står ikke i klartekst noe sted).
     function nyttPassordFor(b, rad) {
       if (rad.querySelector(".nytt-passord")) return;
-      const skjema = el("form", { class: "nytt-passord rad" },
-        el("input", { name: "epost", type: "email", required: true, placeholder: "Skriv e-posten til " + b.navn + " (" + b.epostHint + ")" }),
-        el("button", { type: "submit", class: "knapp liten hoved" }, "Lag nytt passord"));
+      const skjema = el("form", { class: "nytt-passord felter" },
+        el("label", { class: "bred" }, "E-posten til " + b.navn + " (" + b.epostHint + ") – trengs for å låse nøkkelen",
+          el("input", { name: "epost", type: "email", required: true })),
+        passordValg("reset-" + b.id.slice(0, 8)),
+        el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp liten hoved" }, "Lagre nytt passord")));
       skjema.addEventListener("submit", async e => {
         e.preventDefault();
         const epost = skjema.epost.value.trim().toLowerCase();
         try {
           if (await Brukere.id(epost) !== b.id) throw new Error("E-posten stemmer ikke med " + b.navn + " (" + b.epostHint + ").");
-          const passord = Brukere.lagPassord(), kode = Brukere.lagKode();
+          const passord = hentValgtPassord(skjema, "brukerMelding");
+          if (!passord) return;
+          const kode = Brukere.lagKode();
           await endreNokkelfil(async fil => {
             const i = fil.brukere.findIndex(x => x.id === b.id);
             if (i < 0) throw new Error("Fant ikke brukeren.");
-            fil.brukere[i] = await Brukere.lagPost(okt.token, { navn: b.navn, epost, rolle: fil.brukere[i].rolle, passord, kode });
+            fil.brukere[i] = await Brukere.lagPost(okt.token, { navn: b.navn, epost, rolle: fil.brukere[i].rolle, passord, kode, maaBytte: true });
           }, "Nytt passord for " + b.navn);
           visKode({
             tittel: "Nytt passord for " + b.navn,
-            tekst: "Gi dette til " + b.navn + " på en trygg måte. Det gamle passordet og den gamle koden virker ikke lenger. Virker om ca. 1 minutt.",
+            tekst: "Gi dette til " + b.navn + " på en trygg måte. Det gamle passordet og den gamle koden virker ikke lenger. " +
+                   b.navn + " må velge sitt eget passord ved neste innlogging. Virker om ca. 1 minutt.",
             linjer: [["E-post", epost], ["Midlertidig passord", passord], ["Gjenopprettingskode", kode]],
             ferdig: tegnBrukere
           });

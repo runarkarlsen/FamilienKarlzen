@@ -6,7 +6,8 @@
        1. Logg inn   – e-post og passord
        2. Oppsett    – første gang: kobler siden til GitHub og lager første bruker
        3. Glemt      – glemt passord: e-post + gjenopprettingskode → nytt passord
-       4. Rediger    – endre tekst, bilder, prosjekter og brukere, og lagre
+       4. Bytt       – må velge eget passord (etter midlertidig passord fra administrator)
+       5. Rediger    – endre tekst, bilder, prosjekter og brukere, og lagre
      ===================================================================== -->
 <html lang="nb">
 <head>
@@ -18,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=17">
+<link rel="stylesheet" href="admin.css?v=18">
 </head>
 <body>
 
@@ -67,8 +68,8 @@
       <legend>Din innlogging på nettsiden</legend>
       <label>Ditt navn<input name="navn" required autocomplete="name" placeholder="f.eks. Runar"></label>
       <label>Din e-post (brukes til å logge inn)<input name="epost" type="email" required autocomplete="username"></label>
-      <label>Velg passord (minst 12 tegn – gjerne flere ord)<input name="passord" type="password" required minlength="12" autocomplete="new-password"></label>
-      <label>Gjenta passordet<input name="passord2" type="password" required minlength="12" autocomplete="new-password"></label>
+      <label>Velg passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
+      <label>Gjenta passordet<input name="passord2" type="password" required autocomplete="new-password"></label>
     </fieldset>
 
     <button class="knapp hoved" type="submit">Lagre oppsett</button>
@@ -85,8 +86,8 @@
       (f.eks. <code>K7QF-2M9X-HT4P-W3ZA</code>). Så velger du et nytt passord.</p>
     <label>E-post<input name="epost" type="email" required autocomplete="username"></label>
     <label>Gjenopprettingskode<input name="kode" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-    <label>Nytt passord (minst 12 tegn)<input name="passord" type="password" required minlength="12" autocomplete="new-password"></label>
-    <label>Gjenta nytt passord<input name="passord2" type="password" required minlength="12" autocomplete="new-password"></label>
+    <label>Nytt passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
+    <label>Gjenta nytt passord<input name="passord2" type="password" required autocomplete="new-password"></label>
     <button class="knapp hoved" type="submit">Lagre nytt passord</button>
     <p class="melding" id="glemtMelding" role="status"></p>
     <p class="hjelp">Har du mistet koden også? Be en administrator i familien om å gi deg et nytt passord
@@ -95,7 +96,21 @@
   </form>
 </section>
 
-<!-- ============ 4. REDIGER ============ -->
+<!-- ============ 4. MÅ BYTTE PASSORD (midlertidig passord) ============ -->
+<section id="visBytt" class="vis" hidden>
+  <form id="byttSkjema" class="kort smal">
+    <h1>Velg ditt eget passord</h1>
+    <p class="hjelp">Hei <strong id="byttHvem"></strong>! Du har logget inn med et midlertidig passord.
+      Velg ditt eget før du går videre.</p>
+    <label>Nytt passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
+    <label>Gjenta passordet<input name="passord2" type="password" required autocomplete="new-password"></label>
+    <button class="knapp hoved" type="submit">Lagre og fortsett</button>
+    <p class="melding" id="byttMelding" role="status"></p>
+    <p class="hjelp"><button type="button" class="lenkeknapp" id="byttLoggUt">Logg ut</button></p>
+  </form>
+</section>
+
+<!-- ============ 5. REDIGER ============ -->
 <section id="visRediger" class="vis" hidden>
   <!-- Verktøylinje som alltid står øverst -->
   <header class="topp">
@@ -132,7 +147,7 @@
 </div>
 
 <!-- Skriptene: felles.js (innlogging/kryptering) må lastes først -->
-<script src="felles.js?v=17"></script>
-<script src="admin.js?v=17"></script>
+<script src="felles.js?v=18"></script>
+<script src="admin.js?v=18"></script>
 </body>
 </html>

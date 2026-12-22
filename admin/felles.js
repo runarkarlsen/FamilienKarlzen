@@ -173,17 +173,37 @@
       const k = [...tilfeldig].map(b => tegn[b % tegn.length]).join("");
       return k.match(/.{4}/g).join("-");
     },
-    // Lager et midlertidig passord, f.eks. "Hm4k-Pq7w-Zt2x"
+    // Lager et midlertidig passord, f.eks. "Hm4k-Pq7w-Zt2x".
+    // Bindestrekene er spesialtegn. Vi lager nye til passordet oppfyller kravene.
     lagPassord() {
       const tegn = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-      const t = crypto.getRandomValues(new Uint8Array(12));
-      return [...t].map(b => tegn[b % tegn.length]).join("").match(/.{4}/g).join("-");
+      let pw;
+      do {
+        const t = crypto.getRandomValues(new Uint8Array(12));
+        pw = [...t].map(b => tegn[b % tegn.length]).join("").match(/.{4}/g).join("-");
+      } while (this.passordFeil(pw).length);
+      return pw;
     },
+
+    /* PASSORDKRAV
+       Minst 8 tegn, minst én stor bokstav, minst én liten bokstav og minst
+       ett spesialtegn (alt som ikke er bokstav eller tall, f.eks. ! ? - # @).
+       KRAV brukes både til å sjekke og til å vise listen med haker. */
+    KRAV: [
+      { tekst: "Minst 8 tegn",         ok: p => p.length >= 8 },
+      { tekst: "Stor bokstav (A–Å)",   ok: p => /[A-ZÆØÅ]/.test(p) },
+      { tekst: "Liten bokstav (a–å)",  ok: p => /[a-zæøå]/.test(p) },
+      { tekst: "Spesialtegn (! ? - # @ …)", ok: p => /[^A-Za-zÆØÅæøå0-9]/.test(p) }
+    ],
+    // Returnerer en liste med kravene som IKKE er oppfylt (tom liste = godkjent)
+    passordFeil(p) { return this.KRAV.filter(k => !k.ok(p || "")).map(k => k.tekst); },
     // Fjerner mellomrom og bindestreker, store bokstaver: "k7qf 2m9x…" → "K7QF2M9X…"
     rensKode: k => k.toUpperCase().replace(/[^A-Z0-9]/g, ""),
 
     // Lager en ferdig brukeroppføring for nokkel.json
-    async lagPost(token, { navn, epost, rolle, passord, kode }) {
+    // maaBytte = true betyr at passordet er midlertidig (laget av en administrator),
+    // og at brukeren må velge et nytt første gang hun/han logger inn.
+    async lagPost(token, { navn, epost, rolle, passord, kode, maaBytte = false }) {
       return {
         id: await this.id(epost),
         navn: navn.trim(),
@@ -191,6 +211,7 @@
         rolle: rolle || "redaktor",
         ...(await Krypto.krypter(token, epost, passord)),
         gjenoppretting: await Krypto.krypter(token, epost, "kode:" + this.rensKode(kode)),
+        maaBytte: !!maaBytte,
         oppdatert: new Date().toISOString()
       };
     }
@@ -236,7 +257,8 @@
         try { token = await Krypto.dekrypter(bruker, epost, passord); }
         catch (_) { throw new Error(FEIL); }
         okt = { token, eier: fil.eier, repo: fil.repo, gren: fil.gren || "main",
-                bruker: bruker.navn, id, epost: epost.trim().toLowerCase(), rolle: bruker.rolle || "redaktor" };
+                bruker: bruker.navn, id, epost: epost.trim().toLowerCase(), rolle: bruker.rolle || "redaktor",
+                maaBytte: !!bruker.maaBytte };      // midlertidig passord → må velge nytt
       } else {
         // Gammel utgave (én bruker): e-postfeltet inneholder brukernavnet
         try { token = await Krypto.dekrypter(fil, epost, passord); }

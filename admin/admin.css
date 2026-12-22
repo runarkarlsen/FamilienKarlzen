@@ -106,6 +106,17 @@ code{background:#111;padding:.05rem .3rem}
 .kode-liste code{font-size:1.1rem;padding:.35rem .6rem;background:#111;border:1px solid var(--kant);user-select:all;word-break:break-all}
 .liten-hjelp{font-size:.78rem}
 
+/* Passordkrav: grå punkter som blir grønne med hake */
+.krav{list-style:none;display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.8rem;color:var(--dempet);margin-top:-.4rem}
+.med-krav .krav{margin-top:.4rem}
+.krav li::before{content:"○ ";}
+.krav li.ok{color:var(--ok)}
+.krav li.ok::before{content:"✓ ";}
+.med-krav{display:grid}
+.passord-valg{display:grid;gap:.6rem}
+.eget-passord input{font-family:ui-monospace,Consolas,monospace}
+.lenkeknapp{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+
 /* Brukerlisten */
 .brukerliste{display:grid;gap:.6rem}
 .brukerrad{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;background:#1f1f1f;border:1px solid var(--kant);padding:.7rem .9rem}

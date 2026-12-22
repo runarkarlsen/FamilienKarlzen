@@ -1,153 +1,166 @@
 <!DOCTYPE html>
 <!-- =====================================================================
-     ADMIN/INDEX.HTML – redigeringssiden (familienkarlsen.no/admin/)
+     INDEX.HTML – skjelettet til nettsiden
      ---------------------------------------------------------------------
-     Siden har fire "visninger". Bare én vises om gangen (styres i admin.js):
-       1. Logg inn   – e-post og passord
-       2. Oppsett    – første gang: kobler siden til GitHub og lager første bruker
-       3. Glemt      – glemt passord: e-post + gjenopprettingskode → nytt passord
-       4. Bytt       – må velge eget passord (etter midlertidig passord fra administrator)
-       5. Rediger    – endre tekst, bilder, prosjekter og brukere, og lagre
+     Denne filen inneholder bare "boksene" på siden. Tekst og bilder
+     fylles inn av script.js med innholdet fra content.js.
+     Vil du endre tekst eller bilder: bruk "Logg inn" i menyen,
+     eller rediger content.js direkte.
      ===================================================================== -->
 <html lang="nb">
 <head>
 <meta charset="utf-8">
+<!-- Gjør at siden tilpasser seg skjermbredden på mobil og nettbrett -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Hindrer at søkemotorer viser redigeringssiden i søkeresultater -->
-<meta name="robots" content="noindex, nofollow">
-<title>Rediger – FAMILIENKARLZEN</title>
+<title>FAMILIENKARLZEN</title>
+<meta name="description" content="FAMILIENKARLZEN – familiens egen nettside.">
+
+<!-- Fonten Archivo fra Google Fonts (wdth 62–125 = smal til ekstra bred) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=18">
+
+<!-- Stilarket. ?v=16 er et versjonsnummer: øk det når du endrer style.css,
+     så nettleseren henter den nye filen i stedet for en gammel kopi. -->
+<link rel="stylesheet" href="style.css?v=16">
+
+<!-- Laster du siden på nytt, starter den helt fra toppen (ikke der du var) -->
+<script>
+  if ((performance.getEntriesByType("navigation")[0] || {}).type === "reload") {
+    history.scrollRestoration = "manual";
+    if (location.hash) history.replaceState(null, "", location.pathname);
+  }
+</script>
 </head>
-<body>
+<!-- data-side forteller script.js at dette er forsiden -->
+<body data-side="forside">
 
-<!-- ============ 1. LOGG INN ============ -->
-<section id="visLogin" class="vis" hidden>
-  <form id="loginSkjema" class="kort smal">
-    <h1>Logg inn</h1>
-    <p class="hjelp">Logg inn for å endre tekst og bilder på nettsiden.</p>
-    <label>E-post<input name="epost" autocomplete="username" required inputmode="email"></label>
-    <label>Passord<input name="passord" type="password" autocomplete="current-password" required></label>
-    <button class="knapp hoved" type="submit">Logg inn</button>
-    <p class="melding" id="loginMelding" role="status"></p>
-    <p class="hjelp"><a href="#glemt">Glemt passordet?</a></p>
-    <p class="hjelp"><a href="../">← Tilbake til nettsiden</a> · <a href="#oppsett">Første gang? Sett opp innlogging</a></p>
-    <p class="hjelp liten-hjelp">Har innloggingen ikke blitt oppgradert ennå, skriver du det gamle brukernavnet i e-postfeltet.</p>
-  </form>
-</section>
+<!-- Lasteskjermen (rød) og den røde prikken som følger musa -->
+<div id="loader"><span id="loaderLogo"></span></div>
+<div id="prikk" aria-hidden="true"></div>
 
-<!-- ============ 2. OPPSETT (første gang) ============ -->
-<section id="visOppsett" class="vis" hidden>
-  <form id="oppsettSkjema" class="kort">
-    <h1>Sett opp innlogging</h1>
-    <p class="hjelp">Dette gjør du én gang. Etterpå logger du inn med brukernavn og passord.</p>
+<!-- Logoen øverst. Starter stor midt på og krymper når du scroller -->
+<a href="#hjem" id="logo" aria-label="Til toppen"></a>
 
-    <details open>
-      <summary>Slik lager du en GitHub-nøkkel (token)</summary>
-      <ol class="steg">
-        <li>Gå til <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> (logg inn på GitHub).</li>
-        <li><b>Token name:</b> f.eks. <code>familienkarlsen-redigering</code>.</li>
-        <li><b>Expiration:</b> velg f.eks. 1 år (eller «No expiration»).</li>
-        <li><b>Repository access:</b> velg «Only select repositories» og velg repoet til nettsiden.</li>
-        <li><b>Permissions → Repository permissions → Contents:</b> sett til «Read and write».</li>
-        <li>Trykk «Generate token» og kopier nøkkelen (starter med <code>github_pat_</code>).</li>
-      </ol>
-    </details>
+<!-- Hamburgerknappen (tre streker) og menyen den åpner -->
+<button id="menyknapp" aria-expanded="false" aria-controls="meny" aria-label="Meny"><i></i><i></i><i></i></button>
+<nav id="meny" hidden data-lenis-prevent>
+  <a href="#hjem">Hjem</a><a href="#arbeid">Arbeid</a><a href="#om">Om oss</a><a href="#kontakt">Kontakt</a>
+  <!-- Innlogging for å redigere siden. Teksten blir "Rediger siden" når du er innlogget -->
+  <button type="button" id="loggInnKnapp" class="logg-inn-knapp">Logg inn</button>
+</nav>
 
-    <fieldset>
-      <legend>GitHub</legend>
-      <label>GitHub-brukernavn (eier av repoet)<input name="eier" required placeholder="f.eks. runar123"></label>
-      <label>Navn på repoet<input name="repo" required placeholder="f.eks. familienkarlsen"></label>
-      <label>Gren (branch)<input name="gren" value="main" required></label>
-      <label>GitHub-nøkkel (token)<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
-    </fieldset>
+<!-- Den runde "Kontakt oss"-knappen nede i hjørnet -->
+<a id="kontaktSirkel" href="#kontakt" aria-label="Kontakt oss">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="sirkel" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs>
+  <text><textPath href="#sirkel" id="sirkelTekst"></textPath></text></svg>
+  <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H9l-6 4z" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7 8h10M7 12h7" stroke="#fff" stroke-width="1.6"/></svg>
+</a>
 
-    <fieldset>
-      <legend>Din innlogging på nettsiden</legend>
-      <label>Ditt navn<input name="navn" required autocomplete="name" placeholder="f.eks. Runar"></label>
-      <label>Din e-post (brukes til å logge inn)<input name="epost" type="email" required autocomplete="username"></label>
-      <label>Velg passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
-      <label>Gjenta passordet<input name="passord2" type="password" required autocomplete="new-password"></label>
-    </fieldset>
-
-    <button class="knapp hoved" type="submit">Lagre oppsett</button>
-    <p class="melding" id="oppsettMelding" role="status"></p>
-    <p class="hjelp"><a href="#">← Tilbake til innlogging</a></p>
-  </form>
-</section>
-
-<!-- ============ 3. GLEMT PASSORD ============ -->
-<section id="visGlemt" class="vis" hidden>
-  <form id="glemtSkjema" class="kort smal">
-    <h1>Glemt passord</h1>
-    <p class="hjelp">Skriv e-posten din og gjenopprettingskoden du fikk da kontoen ble laget
-      (f.eks. <code>K7QF-2M9X-HT4P-W3ZA</code>). Så velger du et nytt passord.</p>
-    <label>E-post<input name="epost" type="email" required autocomplete="username"></label>
-    <label>Gjenopprettingskode<input name="kode" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-    <label>Nytt passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
-    <label>Gjenta nytt passord<input name="passord2" type="password" required autocomplete="new-password"></label>
-    <button class="knapp hoved" type="submit">Lagre nytt passord</button>
-    <p class="melding" id="glemtMelding" role="status"></p>
-    <p class="hjelp">Har du mistet koden også? Be en administrator i familien om å gi deg et nytt passord
-      (Rediger → Brukere → «Nytt passord»).</p>
-    <p class="hjelp"><a href="#">← Tilbake til innlogging</a></p>
-  </form>
-</section>
-
-<!-- ============ 4. MÅ BYTTE PASSORD (midlertidig passord) ============ -->
-<section id="visBytt" class="vis" hidden>
-  <form id="byttSkjema" class="kort smal">
-    <h1>Velg ditt eget passord</h1>
-    <p class="hjelp">Hei <strong id="byttHvem"></strong>! Du har logget inn med et midlertidig passord.
-      Velg ditt eget før du går videre.</p>
-    <label>Nytt passord<input name="passord" type="password" required autocomplete="new-password" data-krav></label>
-    <label>Gjenta passordet<input name="passord2" type="password" required autocomplete="new-password"></label>
-    <button class="knapp hoved" type="submit">Lagre og fortsett</button>
-    <p class="melding" id="byttMelding" role="status"></p>
-    <p class="hjelp"><button type="button" class="lenkeknapp" id="byttLoggUt">Logg ut</button></p>
-  </form>
-</section>
-
-<!-- ============ 5. REDIGER ============ -->
-<section id="visRediger" class="vis" hidden>
-  <!-- Verktøylinje som alltid står øverst -->
-  <header class="topp">
-    <strong class="topp-navn">Rediger nettsiden</strong>
-    <span class="status" id="status" role="status"></span>
-    <div class="topp-knapper">
-      <a class="knapp" href="../" target="_blank" rel="noopener">Se siden</a>
-      <button class="knapp hoved" id="lagreKnapp" type="button" disabled>Lagre endringer</button>
-      <button class="knapp" id="loggUtKnapp" type="button">Logg ut</button>
-    </div>
-  </header>
-
-  <main class="innhold" id="innhold">
-    <p class="hjelp" id="laster">Henter innholdet fra GitHub …</p>
-    <!-- Seksjonene under fylles inn av admin.js -->
-  </main>
-</section>
-
-<!-- ============ BILDEVELGER (vindu som åpnes over siden) ============ -->
-<div id="velger" class="vindu" hidden role="dialog" aria-modal="true" aria-labelledby="velgerTittel">
-  <div class="vindu-boks">
-    <header class="vindu-topp">
-      <h2 id="velgerTittel">Velg bilde</h2>
-      <button class="lukk" type="button" aria-label="Lukk">×</button>
-    </header>
-    <p class="hjelp">Trykk på bildene du vil bruke. Du kan også laste opp nye. <span id="velgerMappe"></span></p>
-    <label class="knapp opplast">+ Last opp nye bilder<input type="file" accept="image/*" multiple hidden id="velgerOpplast"></label>
-    <div class="bilderutenett" id="velgerRutenett"></div>
-    <footer class="vindu-bunn">
-      <button class="knapp" type="button" data-avbryt>Avbryt</button>
-      <button class="knapp hoved" type="button" id="velgerOk">Bruk valgte</button>
-    </footer>
+<!-- FORSIDEN: bildene som bytter (eller video) + tekst nederst til venstre -->
+<section id="hjem" class="hero">
+  <div id="heroBilder"></div>
+  <!-- Valgfri video. Lastes opp på redigeringssiden. muted+playsinline gjør at den spiller av selv på mobil -->
+  <video id="heroVideo" muted loop playsinline autoplay preload="metadata" aria-hidden="true" hidden></video>
+  <div class="hero-bunn">
+    <!-- «Akkurat nå»-boksen. Vises bare når den er slått på -->
+    <p id="akkuratNa" class="akkurat-na avslor-fade" hidden>
+      <span class="puls" aria-hidden="true"></span><b>Akkurat nå</b>
+      <span id="akkuratTekst"></span><span id="akkuratDato" class="akkurat-dato"></span>
+    </p>
+    <p id="heroTekst"></p>
   </div>
+</section>
+
+<!-- Det røde båndet med rullende tekst -->
+<div class="band" id="bandboks"><div class="spor" id="band"></div></div>
+
+<main>
+  <!-- PROSJEKTER: liste med store navn -->
+  <section id="arbeid" class="prosjekter">
+    <h2 id="prosjekterTittel"></h2>
+    <ul id="prosjektListe"></ul>
+  </section>
+
+  <!-- BILDEKARUSELL: bilder som glir sakte mot venstre -->
+  <section class="karusell">
+    <h2 id="karusellTittel"></h2>
+    <div class="spor-karusell" id="karusell"></div>
+  </section>
+
+  <!-- OM OSS -->
+  <section id="om" class="om">
+    <h2 id="omTittel"></h2>
+    <div id="omTekst"></div>
+  </section>
+</main>
+
+<!-- BUNNEN med animerte farger -->
+<footer id="kontakt">
+  <div class="fot-venstre">
+    <p class="fot-logo" id="fotLogo"></p>
+    <p class="fot-under" id="fotUnder"></p>
+    <a class="kontaktboks" id="kontaktboks" href="#"><span id="kontaktBand"></span></a>
+    <a class="epost" id="epost"></a>
+  </div>
+  <div class="fot-hoyre">
+    <ul>
+      <li><a href="#hjem">Hjem</a></li><li><a href="#arbeid">Arbeid</a></li>
+      <li><a href="#om">Om oss</a></li><li><a href="#kontakt">Kontakt</a></li>
+    </ul>
+    <div class="fot-bunn"><a id="insta" target="_blank" rel="noopener"></a><a id="personvern" class="liten">Personvern</a></div>
+  </div>
+  <p class="kopi">©<span id="aar"></span> <span id="kopiNavn"></span></p>
+</footer>
+
+<!-- Stor visning av et bilde fra karusellen -->
+<div id="lysboks" hidden data-lenis-prevent role="dialog" aria-modal="true" aria-label="Bilde i stor størrelse">
+  <button class="lukk" type="button" aria-label="Lukk">×</button>
+  <button class="bla forrige" type="button" aria-label="Forrige bilde">‹</button>
+  <img id="lysBilde" alt="">
+  <button class="bla neste" type="button" aria-label="Neste bilde">›</button>
+  <span id="lysTeller" aria-hidden="true"></span>      <!-- "3 / 10" -->
+  <p id="lysTekst" hidden></p>                          <!-- bildetekst (settes på redigeringssiden) -->
 </div>
 
-<!-- Skriptene: felles.js (innlogging/kryptering) må lastes først -->
-<script src="felles.js?v=18"></script>
-<script src="admin.js?v=18"></script>
+<!-- Bildet som følger musa over prosjektnavnene (hovedbilde + 3 "spøkelser") -->
+<div id="forhandsvisning" aria-hidden="true"><i class="fh sp sp3"></i><i class="fh sp sp2"></i><i class="fh sp sp1"></i><img class="fh hoved" alt=""></div>
+
+<!-- INNLOGGING: vises når man trykker "Logg inn" i menyen -->
+<div id="innlogging" hidden data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="innTittel">
+  <form id="innSkjema" class="inn-boks">
+    <button type="button" class="lukk" aria-label="Lukk">×</button>
+    <h2 id="innTittel">Logg inn</h2>
+    <label>E-post<input name="epost" autocomplete="username" inputmode="email" required></label>
+    <label>Passord<input name="passord" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Logg inn</button>
+    <p class="inn-melding" id="innMelding" role="status"></p>
+    <p class="inn-glemt"><a href="admin/#glemt">Glemt passordet?</a></p>
+  </form>
+</div>
+
+<!-- SKRIPTENE
+     1) admin/felles.js    – kryptering og innlogging (deles med redigeringssiden)
+     2) vendor/lenis.min.js – myk scrolling (ferdig bibliotek, MIT-lisens)
+     3) content.js         – alt innholdet (tekst og bilder)
+     4) script.js          – får alt til å fungere
+
+     content.js lastes med et tidsstempel (?t=...) slik at du alltid ser
+     siste versjon rett etter at du har lagret endringer. script.js lastes
+     først når content.js er ferdig, fordi den trenger innholdet. -->
+<script src="admin/felles.js?v=17"></script>
+<script src="vendor/lenis.min.js?v=1.3.32"></script>
+<script>
+  (function(){
+    var innhold = document.createElement("script");
+    innhold.src = "content.js?t=" + Date.now();
+    innhold.onload = function(){
+      var hoved = document.createElement("script");
+      hoved.src = "script.js?v=16";
+      document.body.appendChild(hoved);
+    };
+    document.body.appendChild(innhold);
+  })();
+</script>
 </body>
 </html>
