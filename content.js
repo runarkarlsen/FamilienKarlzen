@@ -54,10 +54,7 @@ const SITE = {
   "navn": "FAMILIENKARLSEN",
   "epost": "hei@familienkarlsen.no",
   "instagram": "https://www.instagram.com/",
-  "heroBilder": [
-    "images/1000059180.jpg",
-    "images/bilde3.jpg"
-  ],
+  "heroBilder": [],
   "heroVideo": "videos/videoheader1-mxyn7vgt.mp4",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
@@ -75,23 +72,29 @@ const SITE = {
   ],
   "prosjekter": [
     {
-      "navn": "SOMMERFERIEN",
+      "navn": "NYTT PROSJEKT",
       "lenke": "",
-      "bilde": "images/bilde5.jpg",
+      "bilde": "",
+      "undertittel": "",
+      "tekst": [],
+      "bilder": [],
+      "skjult": false
+    },
+    {
+      "navn": "Vietnam",
+      "lenke": "",
+      "bilde": "",
       "undertittel": "Vietnam",
       "tekst": [
         "Tekst på prosjektsiden"
       ],
-      "bilder": [
-        "images/bilde3.jpg",
-        "images/bilde5.jpg"
-      ],
+      "bilder": [],
       "skjult": false
     },
     {
       "navn": "HYTTETUREN",
       "lenke": "",
-      "bilde": "images/bilde6.jpg",
+      "bilde": "",
       "undertittel": "",
       "tekst": [],
       "bilder": [],
@@ -100,7 +103,7 @@ const SITE = {
     {
       "navn": "JULEAFTEN",
       "lenke": "",
-      "bilde": "images/bilde7.jpg",
+      "bilde": "",
       "undertittel": "",
       "tekst": [],
       "bilder": [],
@@ -109,7 +112,7 @@ const SITE = {
     {
       "navn": "FJELLTUREN",
       "lenke": "",
-      "bilde": "images/bilde8.jpg",
+      "bilde": "",
       "undertittel": "",
       "tekst": [],
       "bilder": [],
@@ -118,7 +121,7 @@ const SITE = {
     {
       "navn": "BURSDAGER",
       "lenke": "",
-      "bilde": "images/bilde9.jpg",
+      "bilde": "",
       "undertittel": "",
       "tekst": [],
       "bilder": [],
@@ -127,7 +130,7 @@ const SITE = {
     {
       "navn": "HVERDAGEN",
       "lenke": "",
-      "bilde": "images/bilde10.jpg",
+      "bilde": "",
       "undertittel": "",
       "tekst": [],
       "bilder": [],
@@ -135,29 +138,24 @@ const SITE = {
     }
   ],
   "karusellTittel": [
-    "FAMILIE-",
-    "ALBUMET"
+    "Vietnam"
   ],
   "karusell": [
-    "images/bilde1.jpg",
-    "images/bilde3.jpg",
-    "images/bilde4.jpg",
-    "images/bilde2.jpg",
-    "images/bilde5.jpg",
-    "images/bilde6.jpg",
-    "images/bilde7.jpg",
-    "images/bilde8.jpg",
-    "images/bilde9.jpg",
-    "images/bilde10.jpg",
-    "images/1000059180.jpg"
+    "images/vietnam/img-5812.jpg",
+    "images/vietnam/img-5336.jpg",
+    "images/vietnam/img-5754.jpg",
+    "images/vietnam/img-5743.jpg",
+    "images/vietnam/img-5674.jpg",
+    "images/vietnam/img-3924.jpg",
+    "images/vietnam/img-4023.jpg",
+    "images/vietnam/img-1388.jpg",
+    "images/vietnam/img-4633.jpg"
   ],
   "omTittel": [
-    "OM",
-    "OSS"
+    "Karlsens"
   ],
   "omTekst": [
-    "Skriv din egen tekst om familien her.",
-    "Du kan legge til flere avsnitt ved å legge til flere linjer i denne listen."
+    "Vi er en ikke så fullt vanlig familie, men vi liker å tro det! Her er noen bilder fra sommerferien vår i Vietnam😘"
   ],
   "fotUndertittel": [
     "FAMILIE",
