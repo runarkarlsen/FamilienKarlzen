@@ -34,7 +34,23 @@
         "data": "rAAX+I5SoieMeLyfLcQexeWxlzGqeDQ3NTKxLCld97eOoDUePisgiWk5mbFi2g9Enysq9+MBxA1M7fEGMxzJK5sjVXrLuBKoU7qdbWXXBzUtnUceyByjNek4KD/5HR6mJSkoIZ9D5kQluu9CYQ=="
       },
       "oppdatert": "2026-12-22T07:44:08.233Z"
+    },
+    {
+      "id": "e6ddd4f584daed648277cab4b9e7ceba338dcb0657e2cca5cea83882b654e496",
+      "navn": "Sondre",
+      "epostHint": "s***@familienkarlsen.no",
+      "rolle": "redaktor",
+      "salt": "9P1PnbsUJSLmk4PKZs94HQ==",
+      "iv": "5qo7zBiEY4f9N2S2",
+      "data": "HmFsWLB6g6c2tvertwqn5AyMcIz9JWBIjo+66cnHkJ40yYlNZipeM3N3IDWgYrEM9jqnt6DeuflzbUoNb4vjDkecKc+iDcckN4frtXPZIBHHPXw5zm4BkzA13nKjLZny7pWvcuC90NGSj4O4Sw==",
+      "gjenoppretting": {
+        "salt": "s7KCBM8bFxH9pG3TokINNQ==",
+        "iv": "JIETlcoQOoqdyYT5",
+        "data": "an+q/S1CrHYA9H4i8MSId91Nef2wRt3RiIpn8juhlHtReV1y+ZrPUT2QJd1vaDq8QKwOpriArHtmRVxBZSk5eT3cJiUTlT7Zo6imNUExPmcVPVlRCiYzIA1VZqlwikUwjn7V7eaULvlUbGPkuA=="
+      },
+      "maaBytte": true,
+      "oppdatert": "2026-12-22T12:25:01.875Z"
     }
   ],
-  "oppdatert": "2026-12-22T07:44:08.234Z"
+  "oppdatert": "2026-12-22T12:25:01.875Z"
 }
