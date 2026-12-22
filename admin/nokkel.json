@@ -19,7 +19,22 @@
         "data": "KHDRLF1NlaX7/8kS+//ipLfF9qp2BMWsjq+bAS+oZvZhUb1A/3uGtk2iz8m9RwdueObXpHhHw99BtTLmb3Uybj2xpQ7hPJZXyAkjXj1MEa64ME+seOR98pTjdplm1OCC5rDVKGvXFdr9I4I6AQ=="
       },
       "oppdatert": "2026-12-22T07:40:59.092Z"
+    },
+    {
+      "id": "3f5a8c64824b1bcd0152f0aa7cda57bd1d1b2f9e5a514a2ed978016803317702",
+      "navn": "David",
+      "epostHint": "d***@familienkarlsen.no",
+      "rolle": "redaktor",
+      "salt": "O5XVnG4HJBXj08sOJQ6IXQ==",
+      "iv": "kb6wrDaIaYV+7oIs",
+      "data": "KJF6JIxgjnmpeaSEQQYUWVU0nmICnxxSfSFbOZfpp3+F0J+/snY7/mK2R75zGD78/w/fgTrSzt6gK7I5TgcBWjzW8ZwncGFyftUL1RMNsG1eZ9GhfQtMKBh99MA0SqwTUuPSW7O1jcAmUoDmfg==",
+      "gjenoppretting": {
+        "salt": "6m7dn/fV/i+4OFaVXjUyyQ==",
+        "iv": "5lZWGxYjRh0hLF7Y",
+        "data": "0PqhjvNUgOm/BFcKn9VhVC18HYpq60uJIp5WmZTzfopF+EThxRNH2kYBhYGOS9pAIzxayaWbh5KI1NTwpqF1MhQ+1IjpSNsvoK6juorSX+w1wkabFyLZJ4M9XsMgq+psb2i4GLnqzv6Tnn0Ryw=="
+      },
+      "oppdatert": "2026-12-22T07:42:43.768Z"
     }
   ],
-  "oppdatert": "2026-12-22T07:40:59.629Z"
+  "oppdatert": "2026-12-22T07:42:43.768Z"
 }
