@@ -58,7 +58,7 @@ const SITE = {
     "images/1000059180.jpg",
     "images/bilde3.jpg"
   ],
-  "heroVideo": "videos/videoheader7-mxyn4ehu.mp4",
+  "heroVideo": "videos/videoheader1-mxyn7vgt.mp4",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
