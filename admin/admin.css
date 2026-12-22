@@ -99,6 +99,32 @@ code{background:#111;padding:.05rem .3rem}
 .prosjektrad .velg-bilde img{width:100%;height:100%;object-fit:cover;display:block}
 .prosjektrad .rad-knapper{display:flex;gap:4px}
 
+/* Vinduet som viser passord/gjenopprettingskode én gang */
+.kode-boks{max-width:560px;grid-template-rows:none;gap:1rem;padding:1.5rem}
+.kode-liste{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:center}
+.kode-liste dt{font-size:.8rem;color:var(--dempet);text-transform:uppercase;letter-spacing:.06em}
+.kode-liste code{font-size:1.1rem;padding:.35rem .6rem;background:#111;border:1px solid var(--kant);user-select:all;word-break:break-all}
+.liten-hjelp{font-size:.78rem}
+
+/* Brukerlisten */
+.brukerliste{display:grid;gap:.6rem}
+.brukerrad{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;background:#1f1f1f;border:1px solid var(--kant);padding:.7rem .9rem}
+.bruker-info{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem}
+.nytt-passord{width:100%}
+.nytt-passord input{flex:1;min-width:220px}
+
+/* Antall på forsiden, merkelapper, arkiv */
+.antall-rad{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;background:#1f1f1f;border:1px solid var(--kant);padding:.8rem}
+.merkelapp{display:inline-block;margin-left:.4rem;padding:.12rem .45rem;font-size:.68rem;letter-spacing:.04em;border-radius:3px;vertical-align:middle}
+.merkelapp.forside{background:#1f5b37;color:#c9ffdc}
+.merkelapp.alle{background:#2b3f6b;color:#d6e2ff}
+.merkelapp.arkiv{background:#555;color:#eee}
+.prosjektrad.arkivert{opacity:.55}
+.prosjektrad.arkivert:hover,.prosjektrad.arkivert:focus-within{opacity:1}
+.rad-valg{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem}
+.liten-avkryss{font-size:.9rem}
+.liten-avkryss input{width:20px;height:20px}
+
 /* Den utvidbare delen med innholdet på prosjektsiden */
 .prosjektside{grid-column:1/-1;background:#181818;border:1px solid var(--kant);padding:.7rem .9rem}
 .prosjektside[open]{display:grid;gap:.9rem}

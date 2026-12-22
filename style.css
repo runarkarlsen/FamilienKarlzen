@@ -12,6 +12,7 @@
     6.  Det røde båndet med rullende tekst
     7.  Seksjonene: prosjekter, bildekarusell og om oss
     8.  Prosjektnavn som blir kontur ved hover + bildet som følger musa
+    8b. Prosjektkort på mobil og nettbrett + «Se alle prosjekter»
     9.  Stor visning av bilde (lysboks)
    10.  Bunnen (footer) med animerte farger
    11.  Kontaktsirkelen og den røde prikken som følger musa
@@ -225,13 +226,13 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
    - ::after  = den hvite teksten, som blir lik bakgrunnen ved hover
    Resultat: hvit tekst blir gradvis en kontur med farger.
    --------------------------------------------------------------------- */
-.prosjekter li a{
+.prosjekter li a.avslor-linje{
   display:table;position:relative;color:transparent;
   font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;
   font-size:clamp(1.7rem,8.4vw,9.5rem);line-height:1.02;text-decoration:none;letter-spacing:-.01em;
 }
-.prosjekter li a::before,.prosjekter li a::after{content:attr(data-text);position:absolute;inset:0;white-space:nowrap}
-.prosjekter li a::before{
+.prosjekter li a.avslor-linje::before,.prosjekter li a.avslor-linje::after{content:attr(data-text);position:absolute;inset:0;white-space:nowrap}
+.prosjekter li a.avslor-linje::before{
   color:transparent;
   /* Fargeovergangen er tre ganger så bred som teksten (background-size 300 %),
      og den glir sakte frem og tilbake, så fargene vandrer gjennom bokstavene. */
@@ -242,13 +243,13 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
   opacity:0;transition:opacity .4s;
   animation:prosjekt-farge 9s ease-in-out infinite alternate paused;   /* står stille til du holder musa over */
 }
-.prosjekter li a::after{color:#fff;transition:color .4s}
-.prosjekter li a:hover::before,.prosjekter li a:focus-visible::before{opacity:1;animation-play-state:running}
+.prosjekter li a.avslor-linje::after{color:#fff;transition:color .4s}
+.prosjekter li a.avslor-linje:hover::before,.prosjekter li a.avslor-linje:focus-visible::before{opacity:1;animation-play-state:running}
 @keyframes prosjekt-farge{
   from{background-position:0% 50%}
   to  {background-position:100% 50%}
 }
-.prosjekter li a:hover::after,.prosjekter li a:focus-visible::after{color:var(--bg)}
+.prosjekter li a.avslor-linje:hover::after,.prosjekter li a.avslor-linje:focus-visible::after{color:var(--bg)}
 
 /* Bildet som følger musa når du holder over et prosjektnavn.
    Tre ekstra kopier (.sp1–.sp3) henger etter og gir en "spøkelseseffekt". */
@@ -260,6 +261,77 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
 .synlig .sp1{opacity:.34}.synlig .sp2{opacity:.2}.synlig .sp3{opacity:.1}
 .sp{filter:brightness(.75)}
 
+
+/* ---------------------------------------------------------------------
+   8b. PROSJEKTKORT (mobil og nettbrett) OG «SE ALLE PROSJEKTER»
+   På PC vises de store navnene (del 8). På berøringsskjerm (og smale
+   skjermer) vises i stedet store bildekort som er lette å trykke på:
+     01                       ← nummer
+     [ bilde ]
+     SOMMERFERIEN        (→)  ← navn og pil
+     VIETNAM                  ← undertittel
+   Kortet som er midt på skjermen "våkner": bildet zoomer litt inn og
+   pila blir rød (klassen "i-fokus", settes i script.js del 9b2).
+   --------------------------------------------------------------------- */
+.prosjektkort{display:none}
+
+@media (hover:none),(max-width:700px){
+  .prosjekter li a.avslor-linje{display:none}          /* skjul PC-utgaven */
+  .prosjekter ul{display:grid;gap:clamp(1.1rem,4vw,1.8rem);
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}   /* 1 kolonne på mobil, 2–3 på nettbrett */
+
+  .prosjektkort{
+    display:block;position:relative;overflow:hidden;isolation:isolate;
+    aspect-ratio:4/3;color:#fff;text-decoration:none;
+    /* Reservebakgrunn hvis prosjektet ikke har bilde: footer-fargene */
+    background:linear-gradient(120deg,#2a1e1c,#e8552f 40%,#3b3fd6 75%,#7b44ae);
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .3s ease;
+  }
+  .prosjektkort:active{transform:scale(.97)}            /* lite "trykk" når fingeren treffer */
+  .prosjektkort img{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+    transform:scale(1.02);transition:transform 1.4s cubic-bezier(.19,1,.22,1),filter .7s ease;
+  }
+  /* Mørk toning nederst så teksten blir lett å lese */
+  .prosjektkort::after{content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 30%,transparent 45%,rgba(0,0,0,.8) 100%)}
+
+  .kort-nr{position:absolute;top:.9rem;left:1rem;font-weight:700;font-size:.8rem;letter-spacing:.2em;
+    padding:.25rem .55rem;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+  .kort-innhold{position:absolute;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+  .kort-tekster{display:grid;gap:.35rem;min-width:0}
+  /* cqi = % av KORTETS bredde (container query), så navnet passer like godt
+     i ett bredt kort på mobil som i to smalere kort på nettbrett */
+  .prosjektkort{container-type:inline-size}
+  .kort-navn{font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;
+    font-size:1.5rem;font-size:clamp(1.2rem,6.8cqi,2.8rem);line-height:.92;letter-spacing:-.01em;overflow-wrap:break-word}
+  .kort-under{font-size:.78rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+  .kort-pil{flex:none;width:3rem;height:3rem;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;
+    font-size:1.3rem;font-weight:700;transition:background .4s,border-color .4s,transform .4s}
+
+  /* Kortet midt på skjermen "våkner" */
+  .prosjektkort.i-fokus img{transform:scale(1.09)}
+  .prosjektkort.i-fokus .kort-pil{background:var(--aksent);border-color:var(--aksent);transform:translateX(3px)}
+  /* Svart-hvitt på mobil (Effekter): farge når kortet er i fokus */
+  body.svart-hvitt-mobil .prosjektkort img{filter:grayscale(1) contrast(1.05)}
+  body.svart-hvitt-mobil .prosjektkort.i-fokus img{filter:none}
+
+  /* Kontaktsirkelen skjules mens prosjektkortene er på skjermen (ellers dekker den pilene) */
+  body.over-prosjekter #kontaktSirkel{opacity:0;visibility:hidden}
+
+  /* Mer luft rundt «Neste prosjekt» */
+  .prosjekter.neste ul{grid-template-columns:1fr}
+}
+
+/* «Se alle prosjekter»-lenken under listen på forsiden */
+.se-alle{display:inline-flex;align-items:center;gap:.8rem;margin-top:clamp(1.6rem,4vw,3rem);
+  font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;
+  font-size:clamp(1rem,1.6vw,1.4rem);text-decoration:none;border-bottom:3px solid var(--aksent);padding-bottom:.3rem}
+.se-alle-antall{font-size:.7em;background:var(--aksent);padding:.15rem .5rem;border-radius:999px}
+.se-alle-pil{transition:transform .3s}
+.se-alle:hover .se-alle-pil{transform:translateX(6px)}
+.se-alle:hover{color:var(--aksent)}
 
 /* ---------------------------------------------------------------------
    9. LYSBOKS (bilde i stor størrelse)
@@ -413,6 +485,9 @@ body.fot-synlig #kontaktSirkel{opacity:0;visibility:hidden}
 .inn-melding{font-size:.9rem;min-height:1.2em}
 .inn-melding.feil{color:#ff8a7a}
 .inn-melding a{color:#fff}
+.inn-glemt{font-size:.85rem;margin-top:-.4rem}
+.inn-glemt a{color:#bdbdbd}
+.inn-glemt a:hover{color:#fff}
 
 
 /* ---------------------------------------------------------------------
@@ -480,8 +555,8 @@ html.lenis{scroll-behavior:auto}                 /* Lenis styrer mykheten selv *
    Siden går rett på prosjektet: stort bilde med navnet nederst.
    --------------------------------------------------------------------- */
 /* Ingen stor logo på lasteskjermen her – den blir bare et raskt rødt blink */
-[data-side=prosjekt] #loaderLogo{display:none}
-[data-side=prosjekt] #loader{transition:opacity .45s,visibility 0s .45s}
+[data-side=prosjekt] #loaderLogo,[data-side=alle] #loaderLogo{display:none}
+[data-side=prosjekt] #loader,[data-side=alle] #loader{transition:opacity .45s,visibility 0s .45s}
 
 /* Prosjektnavnet stort nederst på bildet */
 .hero-navn{
@@ -590,7 +665,7 @@ body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-chan
   #forhandsvisning{display:none}
 
   /* Prosjektnavnene litt mindre, så lange navn får plass på én linje */
-  .prosjekter li a{font-size:7.4vw}
+  .prosjekter li a.avslor-linje{font-size:7.4vw}
   h2{font-size:min(2.2rem,9.6vw)}   /* lange ord (f.eks. PROSJEKTER) får plass også på små telefoner */
   .hero-navn{font-size:7.4vw}
   /* Kontaktsirkelen skjules mens du er på det store bildet øverst,
@@ -631,7 +706,7 @@ body.parallakse .album img,body.parallakse .spor-karusell img{--s:1.16;will-chan
    --------------------------------------------------------------------- */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after,.prosjekter li a::before{animation:none}
+  .band .spor,.kontaktboks span,#kontaktSirkel svg:first-child,.kar-spor,footer::before,footer::after,.prosjekter li a.avslor-linje::before{animation:none}
   .spor-karusell{overflow-x:auto}   /* karusellen kan scrolles manuelt i stedet */
   .avslor .bokstav,.avslor-linje,.avslor-fade{transition:none}
   .puls{animation:none}

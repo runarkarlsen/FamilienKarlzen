@@ -2,10 +2,11 @@
 <!-- =====================================================================
      ADMIN/INDEX.HTML – redigeringssiden (familienkarlsen.no/admin/)
      ---------------------------------------------------------------------
-     Siden har tre "visninger". Bare én vises om gangen (styres i admin.js):
-       1. Logg inn   – brukernavn og passord
-       2. Oppsett    – første gang: kobler siden til GitHub og velger passord
-       3. Rediger    – endre tekst, bilder og prosjekter, og lagre
+     Siden har fire "visninger". Bare én vises om gangen (styres i admin.js):
+       1. Logg inn   – e-post og passord
+       2. Oppsett    – første gang: kobler siden til GitHub og lager første bruker
+       3. Glemt      – glemt passord: e-post + gjenopprettingskode → nytt passord
+       4. Rediger    – endre tekst, bilder, prosjekter og brukere, og lagre
      ===================================================================== -->
 <html lang="nb">
 <head>
@@ -17,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=15">
+<link rel="stylesheet" href="admin.css?v=16">
 </head>
 <body>
 
@@ -26,11 +27,13 @@
   <form id="loginSkjema" class="kort smal">
     <h1>Logg inn</h1>
     <p class="hjelp">Logg inn for å endre tekst og bilder på nettsiden.</p>
-    <label>Brukernavn<input name="brukernavn" autocomplete="username" required></label>
+    <label>E-post<input name="epost" autocomplete="username" required inputmode="email"></label>
     <label>Passord<input name="passord" type="password" autocomplete="current-password" required></label>
     <button class="knapp hoved" type="submit">Logg inn</button>
     <p class="melding" id="loginMelding" role="status"></p>
+    <p class="hjelp"><a href="#glemt">Glemt passordet?</a></p>
     <p class="hjelp"><a href="../">← Tilbake til nettsiden</a> · <a href="#oppsett">Første gang? Sett opp innlogging</a></p>
+    <p class="hjelp liten-hjelp">Har innloggingen ikke blitt oppgradert ennå, skriver du det gamle brukernavnet i e-postfeltet.</p>
   </form>
 </section>
 
@@ -62,7 +65,8 @@
 
     <fieldset>
       <legend>Din innlogging på nettsiden</legend>
-      <label>Velg brukernavn<input name="brukernavn" required autocomplete="username"></label>
+      <label>Ditt navn<input name="navn" required autocomplete="name" placeholder="f.eks. Runar"></label>
+      <label>Din e-post (brukes til å logge inn)<input name="epost" type="email" required autocomplete="username"></label>
       <label>Velg passord (minst 12 tegn – gjerne flere ord)<input name="passord" type="password" required minlength="12" autocomplete="new-password"></label>
       <label>Gjenta passordet<input name="passord2" type="password" required minlength="12" autocomplete="new-password"></label>
     </fieldset>
@@ -73,7 +77,25 @@
   </form>
 </section>
 
-<!-- ============ 3. REDIGER ============ -->
+<!-- ============ 3. GLEMT PASSORD ============ -->
+<section id="visGlemt" class="vis" hidden>
+  <form id="glemtSkjema" class="kort smal">
+    <h1>Glemt passord</h1>
+    <p class="hjelp">Skriv e-posten din og gjenopprettingskoden du fikk da kontoen ble laget
+      (f.eks. <code>K7QF-2M9X-HT4P-W3ZA</code>). Så velger du et nytt passord.</p>
+    <label>E-post<input name="epost" type="email" required autocomplete="username"></label>
+    <label>Gjenopprettingskode<input name="kode" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label>Nytt passord (minst 12 tegn)<input name="passord" type="password" required minlength="12" autocomplete="new-password"></label>
+    <label>Gjenta nytt passord<input name="passord2" type="password" required minlength="12" autocomplete="new-password"></label>
+    <button class="knapp hoved" type="submit">Lagre nytt passord</button>
+    <p class="melding" id="glemtMelding" role="status"></p>
+    <p class="hjelp">Har du mistet koden også? Be en administrator i familien om å gi deg et nytt passord
+      (Rediger → Brukere → «Nytt passord»).</p>
+    <p class="hjelp"><a href="#">← Tilbake til innlogging</a></p>
+  </form>
+</section>
+
+<!-- ============ 4. REDIGER ============ -->
 <section id="visRediger" class="vis" hidden>
   <!-- Verktøylinje som alltid står øverst -->
   <header class="topp">
@@ -110,7 +132,7 @@
 </div>
 
 <!-- Skriptene: felles.js (innlogging/kryptering) må lastes først -->
-<script src="felles.js?v=15"></script>
-<script src="admin.js?v=15"></script>
+<script src="felles.js?v=16"></script>
+<script src="admin.js?v=16"></script>
 </body>
 </html>

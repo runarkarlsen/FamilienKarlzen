@@ -22,6 +22,27 @@
 
    Den opplåste nøkkelen lagres bare i sessionStorage, som tømmes når
    fanen lukkes. Trykk alltid "Logg ut" på en maskin du deler med andre.
+
+   FLERE BRUKERE (versjon 2 av nokkel.json)
+   Hver bruker har sin egen kryptert kopi av den samme GitHub-nøkkelen,
+   låst med sin egen e-post + passord:
+
+     { versjon: 2, eier, repo, gren,
+       brukere: [ { id, navn, epostHint, rolle, salt, iv, data,
+                    gjenoppretting: { salt, iv, data } }, … ] }
+
+   - id er en "fingeravtrykk"-kode (SHA-256) av e-posten, så e-postene
+     ikke står i klartekst i den offentlige filen. epostHint er f.eks.
+     "r***@gmail.com", så administrator ser hvem som er hvem.
+   - gjenoppretting er en ekstra kopi låst med e-post + gjenopprettingskode.
+     Den brukes når man har glemt passordet (det finnes ingen server som
+     kan sende e-post, så koden er "reservenøkkelen").
+   - rolle: "admin" kan legge til og fjerne brukere, "redaktor" kan endre
+     innhold. (Alle bruker samme GitHub-nøkkel i bunnen – rollene styrer
+     hva redigeringssiden viser.)
+
+   Den gamle utgaven (én bruker, uten "brukere") virker fortsatt, og
+   redigeringssiden tilbyr å oppgradere den.
    ===================================================================== */
 
 (function () {
@@ -128,6 +149,55 @@
 
 
   /* -------------------------------------------------------------------
+     BRUKERE: e-post-fingeravtrykk, hint og gjenopprettingskoder
+     ------------------------------------------------------------------- */
+  const Brukere = {
+    // E-post → SHA-256-kode (64 tegn). Samme e-post gir alltid samme kode.
+    async id(epost) {
+      const tekst = "familienkarlsen:" + epost.trim().toLowerCase();
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tekst));
+      return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, "0")).join("");
+    },
+    // "runar@gmail.com" → "r***@gmail.com"
+    hint(epost) {
+      const [navn, domene] = epost.trim().toLowerCase().split("@");
+      return (navn ? navn[0] : "") + "***@" + (domene || "");
+    },
+    // Gyldig e-post? (enkel sjekk)
+    erEpost: e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()),
+    // Lager en tilfeldig kode, f.eks. "K7QF-2M9X-HT4P-W3ZA" (80 bit tilfeldighet).
+    // Bokstaver som ligner hverandre (0/O, 1/I/L) er tatt bort.
+    lagKode(grupper = 4) {
+      const tegn = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const tilfeldig = crypto.getRandomValues(new Uint8Array(grupper * 4));
+      const k = [...tilfeldig].map(b => tegn[b % tegn.length]).join("");
+      return k.match(/.{4}/g).join("-");
+    },
+    // Lager et midlertidig passord, f.eks. "Hm4k-Pq7w-Zt2x"
+    lagPassord() {
+      const tegn = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const t = crypto.getRandomValues(new Uint8Array(12));
+      return [...t].map(b => tegn[b % tegn.length]).join("").match(/.{4}/g).join("-");
+    },
+    // Fjerner mellomrom og bindestreker, store bokstaver: "k7qf 2m9x…" → "K7QF2M9X…"
+    rensKode: k => k.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+
+    // Lager en ferdig brukeroppføring for nokkel.json
+    async lagPost(token, { navn, epost, rolle, passord, kode }) {
+      return {
+        id: await this.id(epost),
+        navn: navn.trim(),
+        epostHint: this.hint(epost),
+        rolle: rolle || "redaktor",
+        ...(await Krypto.krypter(token, epost, passord)),
+        gjenoppretting: await Krypto.krypter(token, epost, "kode:" + this.rensKode(kode)),
+        oppdatert: new Date().toISOString()
+      };
+    }
+  };
+
+
+  /* -------------------------------------------------------------------
      INNLOGGING
      ------------------------------------------------------------------- */
   const OKT_NOKKEL = "fk-okt";   // navnet i sessionStorage
@@ -140,28 +210,62 @@
     lagreOkt(okt) { sessionStorage.setItem(OKT_NOKKEL, JSON.stringify(okt)); },
     loggUt() { sessionStorage.removeItem(OKT_NOKKEL); },
 
-    // Logger inn. rot = sti til nettsidens rotmappe ("" fra forsiden, "../" fra admin/)
-    async loggInn(brukernavn, passord, rot) {
+    // Henter nokkel.json fra nettsiden. rot = "" fra forsiden, "../" fra admin/
+    async hentFil(rot) {
       if (!window.crypto || !crypto.subtle) {
         throw new Error("Innlogging krever en sikker forbindelse (https). Åpne siden via https://.");
       }
-      // 1) Hent den krypterte nøkkelfilen
       const svar = await fetch(rot + "admin/nokkel.json?t=" + Date.now(), { cache: "no-store" });
       if (svar.status === 404) { const f = new Error("Ikke satt opp"); f.kode = "ikke-oppsett"; throw f; }
       if (!svar.ok) throw new Error("Klarte ikke å hente innloggingsfilen (feil " + svar.status + ").");
-      const fil = await svar.json();
+      return svar.json();
+    },
 
-      // 2) Prøv å låse opp GitHub-nøkkelen med brukernavn og passord
-      let token;
-      try { token = await Krypto.dekrypter(fil, brukernavn, passord); }
-      catch (_) { throw new Error("Feil brukernavn eller passord."); }
+    // Logger inn med e-post og passord.
+    // (Med gammel nokkel.json fungerer det gamle brukernavnet i e-postfeltet.)
+    async loggInn(epost, passord, rot) {
+      const fil = await this.hentFil(rot);
+      const FEIL = "Feil e-post eller passord.";
+      let token, okt;
 
-      // 3) Sjekk at nøkkelen fortsatt virker mot GitHub
-      const okt = { token, eier: fil.eier, repo: fil.repo, gren: fil.gren || "main", bruker: brukernavn.trim() };
+      if (Array.isArray(fil.brukere)) {
+        // Ny utgave: finn brukeren med fingeravtrykket til e-posten
+        const id = await Brukere.id(epost);
+        const bruker = fil.brukere.find(b => b.id === id);
+        if (!bruker) throw new Error(FEIL);
+        try { token = await Krypto.dekrypter(bruker, epost, passord); }
+        catch (_) { throw new Error(FEIL); }
+        okt = { token, eier: fil.eier, repo: fil.repo, gren: fil.gren || "main",
+                bruker: bruker.navn, id, epost: epost.trim().toLowerCase(), rolle: bruker.rolle || "redaktor" };
+      } else {
+        // Gammel utgave (én bruker): e-postfeltet inneholder brukernavnet
+        try { token = await Krypto.dekrypter(fil, epost, passord); }
+        catch (_) { throw new Error(FEIL); }
+        okt = { token, eier: fil.eier, repo: fil.repo, gren: fil.gren || "main",
+                bruker: epost.trim(), rolle: "admin", gammel: true };
+      }
+
+      // Sjekk at nøkkelen fortsatt virker mot GitHub, og husk innloggingen
       await github(okt, "repos/" + okt.eier + "/" + okt.repo);
-
-      // 4) Husk innloggingen til fanen lukkes
       this.lagreOkt(okt);
+      return okt;
+    },
+
+    // Glemt passord: lås opp med e-post + gjenopprettingskode.
+    // Returnerer innloggingen og hele nokkel.json (redigeringssiden lagrer nytt passord).
+    async lasOppMedKode(epost, kode, rot) {
+      const fil = await this.hentFil(rot);
+      const FEIL = "Feil e-post eller gjenopprettingskode.";
+      if (!Array.isArray(fil.brukere)) throw new Error("Gjenopprettingskoder finnes bare etter oppgradering til flere brukere.");
+      const id = await Brukere.id(epost);
+      const bruker = fil.brukere.find(b => b.id === id);
+      if (!bruker || !bruker.gjenoppretting) throw new Error(FEIL);
+      let token;
+      try { token = await Krypto.dekrypter(bruker.gjenoppretting, epost, "kode:" + Brukere.rensKode(kode)); }
+      catch (_) { throw new Error(FEIL); }
+      const okt = { token, eier: fil.eier, repo: fil.repo, gren: fil.gren || "main",
+                    bruker: bruker.navn, id, epost: epost.trim().toLowerCase(), rolle: bruker.rolle || "redaktor" };
+      await github(okt, "repos/" + okt.eier + "/" + okt.repo);
       return okt;
     }
   };
@@ -171,4 +275,5 @@
   window.Krypto = Krypto;
   window.GitHub = github;
   window.Innlogging = Innlogging;
+  window.Brukere = Brukere;
 })();

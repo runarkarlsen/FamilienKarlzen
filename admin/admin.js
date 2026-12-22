@@ -74,31 +74,35 @@
 
   /* -------------------------------------------------------------------
      2. VISNINGER
-     Bare én av de tre seksjonene i admin/index.html vises om gangen.
+     Bare én av seksjonene i admin/index.html vises om gangen:
+     Login, Oppsett (første gang), Glemt (glemt passord) og Rediger.
      ------------------------------------------------------------------- */
-  let okt = null;   // innloggingen: { token, eier, repo, gren, bruker }
+  // Innloggingen: { token, eier, repo, gren, bruker (navn), id, epost, rolle, gammel? }
+  let okt = null;
 
   function vis(navn) {
-    ["Login", "Oppsett", "Rediger"].forEach(n => $("vis" + n).hidden = (n !== navn));
+    ["Login", "Oppsett", "Glemt", "Rediger"].forEach(n => $("vis" + n).hidden = (n !== navn));
   }
 
   // Bestemmer hva som skal vises når siden åpnes (eller adressen endres)
   function start() {
     if (location.hash === "#oppsett") { vis("Oppsett"); return; }
+    if (location.hash === "#glemt") { vis("Glemt"); $("glemtSkjema").epost.focus(); return; }
     okt = Innlogging.hentOkt();
     if (okt) {
       vis("Rediger");
       if (!data) lastAlt();          // hent innholdet første gang
     } else {
       vis("Login");
-      $("loginSkjema").brukernavn.focus();
+      $("loginSkjema").epost.focus();
     }
   }
   addEventListener("hashchange", start);
+  const tilbakeTilStart = () => { history.replaceState(null, "", location.pathname); start(); };
 
 
   /* -------------------------------------------------------------------
-     3. LOGG INN
+     3. LOGG INN OG GLEMT PASSORD
      ------------------------------------------------------------------- */
   $("loginSkjema").addEventListener("submit", async e => {
     e.preventDefault();
@@ -107,7 +111,7 @@
     melding("loginMelding", "Sjekker … (tar et par sekunder)");
     try {
       // "../" fordi admin-siden ligger én mappe under nettsidens rot
-      await Innlogging.loggInn(f.brukernavn.value, f.passord.value, "../");
+      await Innlogging.loggInn(f.epost.value, f.passord.value, "../");
       f.reset();
       melding("loginMelding", "");
       start();
@@ -122,28 +126,65 @@
     }
   });
 
+  /* GLEMT PASSORD
+     Det finnes ingen server som kan sende e-post, så man bruker i stedet
+     gjenopprettingskoden man fikk da kontoen ble laget. Koden låser opp
+     GitHub-nøkkelen, og så lagres et nytt passord – og en NY kode (den
+     gamle slutter å virke). Har man mistet koden også, kan en
+     administrator gi et nytt passord under «Brukere». */
+  $("glemtSkjema").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, knapp = f.querySelector("button[type=submit]");
+    if (f.passord.value !== f.passord2.value) { melding("glemtMelding", "Passordene er ikke like.", "feil"); return; }
+    knapp.disabled = true;
+    try {
+      melding("glemtMelding", "Sjekker koden … (tar et par sekunder)");
+      okt = await Innlogging.lasOppMedKode(f.epost.value, f.kode.value, "../");
+      melding("glemtMelding", "Lagrer nytt passord …");
+      const nyKode = Brukere.lagKode();
+      await endreNokkelfil(async fil => {
+        const i = fil.brukere.findIndex(b => b.id === okt.id);
+        if (i < 0) throw new Error("Fant ikke brukeren.");
+        const gammel = fil.brukere[i];
+        fil.brukere[i] = await Brukere.lagPost(okt.token,
+          { navn: gammel.navn, epost: f.epost.value, rolle: gammel.rolle, passord: f.passord.value, kode: nyKode });
+      }, "Nytt passord via gjenopprettingskode (" + okt.bruker + ")");
+      Innlogging.lagreOkt(okt);
+      f.reset();
+      melding("glemtMelding", "");
+      visKode({
+        tittel: "Nytt passord er lagret",
+        tekst: "Du er logget inn. Den gamle gjenopprettingskoden virker ikke lenger – her er den nye. " +
+               "Ta vare på den (f.eks. i et passordprogram eller på papir). Det nye passordet virker på nettsiden om ca. 1 minutt.",
+        linjer: [["Ny gjenopprettingskode", nyKode]],
+        ferdig: tilbakeTilStart
+      });
+    } catch (feil) {
+      okt = null;
+      melding("glemtMelding", feil.message, "feil");
+    } finally {
+      knapp.disabled = false;
+    }
+  });
+
 
   /* -------------------------------------------------------------------
      4. OPPSETT FØRSTE GANG
-     Sjekker GitHub-nøkkelen, krypterer den med brukernavn og passord,
-     og lagrer resultatet som admin/nokkel.json i repoet.
+     Sjekker GitHub-nøkkelen, lager den første brukeren (administrator)
+     og lagrer admin/nokkel.json i repoet.
      ------------------------------------------------------------------- */
   $("oppsettSkjema").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, knapp = f.querySelector("button[type=submit]");
-    if (f.passord.value !== f.passord2.value) {
-      melding("oppsettMelding", "Passordene er ikke like.", "feil");
-      return;
-    }
+    if (!Brukere.erEpost(f.epost.value)) { melding("oppsettMelding", "Skriv en gyldig e-postadresse.", "feil"); return; }
+    if (f.passord.value !== f.passord2.value) { melding("oppsettMelding", "Passordene er ikke like.", "feil"); return; }
     knapp.disabled = true;
     try {
       // Midlertidig innlogging med nøkkelen som ble limt inn
       okt = {
-        token: f.token.value.trim(),
-        eier: f.eier.value.trim(),
-        repo: f.repo.value.trim(),
+        token: f.token.value.trim(), eier: f.eier.value.trim(), repo: f.repo.value.trim(),
         gren: f.gren.value.trim() || "main",
-        bruker: f.brukernavn.value.trim()
+        bruker: f.navn.value.trim(), epost: f.epost.value.trim().toLowerCase(), rolle: "admin"
       };
 
       melding("oppsettMelding", "1/3 Sjekker GitHub-nøkkelen …");
@@ -153,14 +194,22 @@
       }
 
       melding("oppsettMelding", "2/3 Krypterer nøkkelen med passordet ditt …");
-      await lagreNokkelfil(f.brukernavn.value, f.passord.value, "Oppsett av innlogging");
+      const kode = Brukere.lagKode();
+      const post = await Brukere.lagPost(okt.token, { navn: okt.bruker, epost: okt.epost, rolle: "admin", passord: f.passord.value, kode });
+      okt.id = post.id;
+      const sha = await finnSha("admin/nokkel.json");
+      await skrivNokkelfil(nyNokkelfil([post]), sha, "Oppsett av innlogging");
 
-      melding("oppsettMelding", "3/3 Ferdig! Du er logget inn.", "ok");
+      melding("oppsettMelding", "3/3 Ferdig!", "ok");
       Innlogging.lagreOkt(okt);
       f.reset();
-      // Fjern #oppsett fra adressen og gå til redigering
-      history.replaceState(null, "", location.pathname);
-      start();
+      visKode({
+        tittel: "Innloggingen er klar",
+        tekst: "Dette er gjenopprettingskoden din. Den trengs hvis du glemmer passordet. " +
+               "Ta vare på den – den vises bare nå.",
+        linjer: [["E-post", okt.epost], ["Gjenopprettingskode", kode]],
+        ferdig: tilbakeTilStart
+      });
     } catch (feil) {
       okt = null;
       melding("oppsettMelding", feil.message, "feil");
@@ -169,17 +218,60 @@
     }
   });
 
-  // Krypterer GitHub-nøkkelen og lagrer admin/nokkel.json (brukes av oppsett og bytt passord)
-  async function lagreNokkelfil(brukernavn, passord, commitMelding) {
-    const kryptert = await Krypto.krypter(okt.token, brukernavn, passord);
-    const fil = {
-      beskrivelse: "Kryptert GitHub-nøkkel for redigeringssiden. Kan ikke leses uten riktig brukernavn og passord.",
-      eier: okt.eier, repo: okt.repo, gren: okt.gren,
-      ...kryptert,
-      oppdatert: new Date().toISOString()
-    };
-    const sha = await finnSha("admin/nokkel.json");
-    await lagreFil("admin/nokkel.json", Base64.fraTekst(JSON.stringify(fil, null, 2) + "\n"), commitMelding, sha);
+
+  /* -------------------------------------------------------------------
+     4b. NOKKEL.JSON (brukerlisten)
+     Leses og skrives alltid via GitHub sitt API (ikke via nettsiden),
+     så vi aldri jobber med en gammel kopi.
+     ------------------------------------------------------------------- */
+  const nyNokkelfil = brukere => ({
+    versjon: 2,
+    beskrivelse: "Innlogging for redigeringssiden. Hver bruker har en kryptert kopi av GitHub-nøkkelen, " +
+                 "låst med egen e-post og passord. Kan ikke leses uten dem.",
+    eier: okt.eier, repo: okt.repo, gren: okt.gren,
+    brukere,
+    oppdatert: new Date().toISOString()
+  });
+
+  async function hentNokkelfil() {
+    const f = await hentFil("admin/nokkel.json");
+    return { fil: JSON.parse(Base64.tilTekst(f.content)), sha: f.sha };
+  }
+  function skrivNokkelfil(fil, sha, commitMelding) {
+    fil.oppdatert = new Date().toISOString();
+    return lagreFil("admin/nokkel.json", Base64.fraTekst(JSON.stringify(fil, null, 2) + "\n"), commitMelding, sha);
+  }
+  // Henter, endrer (med funksjonen "endring") og lagrer nokkel.json
+  async function endreNokkelfil(endring, commitMelding) {
+    const { fil, sha } = await hentNokkelfil();
+    if (!Array.isArray(fil.brukere)) throw new Error("Innloggingen må oppgraderes til flere brukere først.");
+    await endring(fil);
+    await skrivNokkelfil(fil, sha, commitMelding);
+    return fil;
+  }
+
+  /* VIS KODE/PASSORD ÉN GANG
+     Viser viktig informasjon (passord, gjenopprettingskode) i et vindu.
+     "Ferdig" kan først trykkes når man har krysset av for at det er tatt vare på. */
+  function visKode({ tittel, tekst, linjer, ferdig }) {
+    const alt = linjer.map(([k, v]) => k + ": " + v).join("\n");
+    const ok = el("button", { type: "button", class: "knapp hoved", disabled: true }, "Ferdig");
+    const vindu = el("div", { class: "vindu", role: "dialog", "aria-modal": "true" },
+      el("div", { class: "vindu-boks kode-boks" },
+        el("h2", {}, tittel),
+        el("p", {}, tekst),
+        el("dl", { class: "kode-liste" }, ...linjer.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, el("code", {}, v))])),
+        el("div", { class: "rad" },
+          el("button", { type: "button", class: "knapp", onclick: async e => {
+            try { await navigator.clipboard.writeText(alt); e.target.textContent = "Kopiert ✓"; }
+            catch (_) { e.target.textContent = "Marker og kopier teksten over"; }
+          } }, "Kopier")),
+        el("label", { class: "avkryss" },
+          el("input", { type: "checkbox", onchange: e => { ok.disabled = !e.target.checked; } }),
+          el("span", {}, "Jeg har tatt vare på dette")),
+        el("div", { class: "vindu-bunn" }, ok)));
+    ok.onclick = () => { vindu.remove(); if (ferdig) ferdig(); };
+    document.body.append(vindu);
   }
 
 
@@ -224,6 +316,7 @@
 
   // Standardverdier, i tilfelle et felt mangler i content.js
   const STANDARD = {
+    antallPaForsiden: 0,
     navn: "", epost: "", instagram: "", heroBilder: [], heroVideo: "", heroTekst: [], band: "",
     akkuratNa: { vis: false, tekst: "", oppdatert: "" },
     prosjekterTittel: [], prosjekter: [], karusellTittel: [], karusell: [],
@@ -275,8 +368,10 @@
       bilde: p.bilde || "",
       undertittel: p.undertittel || "",
       tekst: liste(p.tekst),
-      bilder: liste(p.bilder)
+      bilder: liste(p.bilder),
+      skjult: !!p.skjult                                     // true = arkivert (vises ikke på nettsiden)
     }));
+    d.antallPaForsiden = parseInt(d.antallPaForsiden, 10) || 0;   // 0 = alle
     return d;
   }
 
@@ -442,7 +537,7 @@
             "Det røde båndet går fortere når du scroller, og snur når du scroller opp."))),
 
       bibliotekSeksjon(),
-      passordSeksjon()
+      ...kontoSeksjoner()
     );
   }
 
@@ -485,49 +580,113 @@
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-  // Prosjektlisten: navn, lenke og bilde for hvert prosjekt,
-  // pluss en utvidbar del med innholdet på prosjektsiden
+  // Prosjektlisten: navn, lenke og bilde for hvert prosjekt, pluss en
+  // utvidbar del med innholdet på prosjektsiden. Øverst velger man hvor
+  // mange prosjekter som skal vises på forsiden.
   function prosjektliste() {
     const boks = el("div", { class: "felter", style: "grid-template-columns:1fr" });
+
+    // Hvor vises prosjektet? (brukes til merkelappen på hver rad)
+    const plassering = p => {
+      if (p.skjult) return { tekst: "Arkivert – vises ikke", klasse: "arkiv" };
+      const nr = data.prosjekter.filter(x => !x.skjult).indexOf(p);
+      return (!data.antallPaForsiden || nr < data.antallPaForsiden)
+        ? { tekst: "På forsiden (nr. " + (nr + 1) + ")", klasse: "forside" }
+        : { tekst: "Bare på «Alle prosjekter»", klasse: "alle" };
+    };
+
     const tegnListe = () => {
       const arr = data.prosjekter;
+      const synlige = arr.filter(p => !p.skjult).length;
       boks.replaceChildren(
-        ...arr.map((p, i) => el("div", { class: "prosjektrad" },
-          el("button", { type: "button", class: "velg-bilde", "aria-label": "Velg bilde for " + (p.navn || "prosjektet"),
-            onclick: () => apneVelger({ flere: false, mappe: prosjektMappe(p), valgt: p.bilde ? [p.bilde] : [], ferdig: stier => {
-              p.bilde = stier[0] || ""; markerEndret(); tegnListe();
-            } }) },
-            p.bilde ? el("img", { src: bildeUrl(p.bilde), alt: "" }) : "Velg bilde"),
-          el("label", {}, "Navn",
-            el("input", { value: p.navn, oninput: e => { p.navn = e.target.value; markerEndret(); } })),
-          el("label", {}, "Ekstern lenke (tom = egen prosjektside)",
-            el("input", { value: p.lenke, placeholder: "tom = egen side",
-              oninput: e => { p.lenke = e.target.value.trim(); markerEndret(); } })),
-          el("div", { class: "rad-knapper" },
-            el("button", { type: "button", class: "ikon", "aria-label": "Flytt opp", disabled: i === 0,
-              onclick: () => { flytt(arr, i, i - 1); markerEndret(); tegnListe(); } }, "▲"),
-            el("button", { type: "button", class: "ikon", "aria-label": "Flytt ned", disabled: i === arr.length - 1,
-              onclick: () => { flytt(arr, i, i + 1); markerEndret(); tegnListe(); } }, "▼"),
-            el("button", { type: "button", class: "ikon slett", "aria-label": "Slett prosjektet",
-              onclick: () => { if (confirm("Slette prosjektet «" + (p.navn || "uten navn") + "»?")) { arr.splice(i, 1); markerEndret(); tegnListe(); } } }, "✕")),
-          // Innholdet på prosjektsiden (åpnes ved klikk)
-          el("details", { class: "prosjektside" },
-            el("summary", {}, "Prosjektsiden: undertittel, tekst og fotoalbum (" + liste(p.bilder).length + " bilder)"),
-            el("div", { class: "felter" },
-              tekstFelt("Undertittel", "undertittel", "f.eks. Sommeren 2025", p),
-              avsnittFelt("Tekst på prosjektsiden", "tekst", p)),
-            el("h3", {}, "Fotoalbum"),
-            el("p", { class: "hjelp" }, "Nye bilder du laster opp her havner i mappen " + prosjektMappe(p) + "/"),
-            bilderekke(p, "bilder", prosjektMappe(p)),
-            p.lenke ? el("p", { class: "hjelp" }, "Merk: prosjektet har en ekstern lenke, så prosjektsiden brukes ikke. Tøm lenkefeltet for å bruke den.")
-                    : el("p", { class: "hjelp" }, el("a", { href: "../prosjekt.html?p=" + encodeURIComponent(lagSlug(p.navn)), target: "_blank", rel: "noopener" },
-                        "Åpne prosjektsiden ↗"), " (viser sist lagrede versjon)")))),
+        // Antall på forsiden
+        el("div", { class: "antall-rad" },
+          el("label", { class: "inline-etikett" }, "Antall prosjekter på forsiden:",
+            el("input", { type: "number", min: 0, max: 50, value: data.antallPaForsiden, style: "width:5.5rem",
+              onchange: e => { data.antallPaForsiden = Math.max(0, parseInt(e.target.value, 10) || 0); markerEndret(); tegnListe(); } })),
+          el("span", { class: "hjelp" }, "0 = alle. Er det flere, får forsiden en «Se alle prosjekter»-lenke. " +
+            synlige + " synlige, " + (arr.length - synlige) + " arkivert.")),
+
+        ...arr.map((p, i) => {
+          const plass = plassering(p);
+          return el("div", { class: "prosjektrad" + (p.skjult ? " arkivert" : "") },
+            el("button", { type: "button", class: "velg-bilde", "aria-label": "Velg bilde for " + (p.navn || "prosjektet"),
+              onclick: () => apneVelger({ flere: false, mappe: prosjektMappe(p), valgt: p.bilde ? [p.bilde] : [], ferdig: stier => {
+                p.bilde = stier[0] || ""; markerEndret(); tegnListe();
+              } }) },
+              p.bilde ? el("img", { src: bildeUrl(p.bilde), alt: "" }) : "Velg bilde"),
+            el("label", {}, el("span", {}, "Navn ", el("span", { class: "merkelapp " + plass.klasse }, plass.tekst)),
+              el("input", { value: p.navn, oninput: e => { p.navn = e.target.value; markerEndret(); } })),
+            el("label", {}, "Ekstern lenke (tom = egen prosjektside)",
+              el("input", { value: p.lenke, placeholder: "tom = egen side",
+                oninput: e => { p.lenke = e.target.value.trim(); markerEndret(); } })),
+            el("div", { class: "rad-knapper" },
+              el("button", { type: "button", class: "ikon", "aria-label": "Flytt opp", disabled: i === 0,
+                onclick: () => { flytt(arr, i, i - 1); markerEndret(); tegnListe(); } }, "▲"),
+              el("button", { type: "button", class: "ikon", "aria-label": "Flytt ned", disabled: i === arr.length - 1,
+                onclick: () => { flytt(arr, i, i + 1); markerEndret(); tegnListe(); } }, "▼")),
+            // Arkiver / slett
+            el("div", { class: "rad-valg" },
+              el("label", { class: "avkryss liten-avkryss" },
+                el("input", { type: "checkbox", checked: p.skjult,
+                  onchange: e => { p.skjult = e.target.checked; markerEndret(); tegnListe(); } }),
+                el("span", {}, "Arkiver (skjul fra nettsiden, men behold her)")),
+              el("button", { type: "button", class: "knapp liten fare", onclick: () => slettProsjekt(p) }, "🗑 Slett prosjektet")),
+            // Innholdet på prosjektsiden (åpnes ved klikk)
+            el("details", { class: "prosjektside" },
+              el("summary", {}, "Prosjektsiden: undertittel, tekst og fotoalbum (" + liste(p.bilder).length + " bilder)"),
+              el("div", { class: "felter" },
+                tekstFelt("Undertittel", "undertittel", "f.eks. Sommeren 2025", p),
+                avsnittFelt("Tekst på prosjektsiden", "tekst", p)),
+              el("h3", {}, "Fotoalbum"),
+              el("p", { class: "hjelp" }, "Nye bilder du laster opp her havner i mappen " + prosjektMappe(p) + "/"),
+              bilderekke(p, "bilder", prosjektMappe(p)),
+              p.lenke ? el("p", { class: "hjelp" }, "Merk: prosjektet har en ekstern lenke, så prosjektsiden brukes ikke. Tøm lenkefeltet for å bruke den.")
+                      : el("p", { class: "hjelp" }, el("a", { href: "../prosjekt.html?p=" + encodeURIComponent(lagSlug(p.navn)), target: "_blank", rel: "noopener" },
+                          "Åpne prosjektsiden ↗"), " (viser sist lagrede versjon)")));
+        }),
         el("div", {},
           el("button", { type: "button", class: "knapp",
-            onclick: () => { arr.push({ navn: "NYTT PROSJEKT", lenke: "", bilde: "", undertittel: "", tekst: [], bilder: [] }); markerEndret(); tegnListe(); } }, "+ Nytt prosjekt")));
+            onclick: () => { arr.unshift({ navn: "NYTT PROSJEKT", lenke: "", bilde: "", undertittel: "", tekst: [], bilder: [], skjult: false }); markerEndret(); tegnListe(); } },
+            "+ Nytt prosjekt (legges øverst)")));
     };
     tegnListe();
     return boks;
+  }
+
+  /* SLETTE ET PROSJEKT
+     Prosjektet fjernes fra listen. Ligger det bilder i prosjektets egen
+     mappe som ikke brukes noe annet sted, spør vi om de skal slettes også.
+     Da lagres innholdet FØRST, og bildene slettes etterpå – så nettsiden
+     aldri viser til bilder som ikke finnes. */
+  async function slettProsjekt(p) {
+    if (!confirm("Slette prosjektet «" + (p.navn || "uten navn") + "» for godt?\n\n" +
+                 "Tips: Vil du bare skjule det fra nettsiden, kan du krysse av for «Arkiver» i stedet.")) return;
+    const mappe = prosjektMappe(p);
+    data.prosjekter = data.prosjekter.filter(x => x !== p);
+    markerEndret();
+
+    // Bilder i prosjektmappen som ikke lenger brukes noe sted
+    const egne = bibliotek.filter(b => b.mappe === mappe && brukesI(b.sti).length === 0);
+    if (egne.length && confirm("Prosjektet hadde " + egne.length + " bilder i mappen " + mappe +
+        "/ som ikke brukes andre steder.\n\nSlette bildene også? (Endringene lagres da med en gang.)")) {
+      egne.forEach(b => delete data.bildetekster[b.sti]);
+      await lagre();
+      if (endret) { tegn(); return; }                      // lagring feilet → ikke slett bildene
+      try {
+        for (const [i, b] of egne.entries()) {
+          settStatus("Sletter bilde " + (i + 1) + " av " + egne.length + " …");
+          await slettFil(b.sti, b.sha, "Slettet " + b.navn + " (prosjektet " + p.navn + " ble slettet)");
+          bibliotek = bibliotek.filter(x => x !== b);
+        }
+        settStatus("Prosjektet og " + egne.length + " bilder er slettet.", "ok");
+      } catch (feil) {
+        settStatus(feil.message, "feil");
+      }
+    } else {
+      settStatus("Prosjektet er fjernet. Trykk «Lagre endringer» for å lagre.", "ulagret");
+    }
+    tegn();
   }
 
 
@@ -898,6 +1057,8 @@
    heroTekst        Teksten nederst på forsiden. Hver linje = ny linje
    band             Teksten i det røde, rullende båndet
    prosjekterTittel Overskriften over prosjektlisten (to linjer)
+   antallPaForsiden Hvor mange prosjekter som vises på forsiden (0 = alle).
+                    Resten vises på siden «Alle prosjekter».
    prosjekter       Listen med prosjekter. Hvert prosjekt har:
                       navn        navnet i listen
                       bilde       hovedbildet (vises ved hover og øverst
@@ -907,6 +1068,7 @@
                       undertittel f.eks. "Sommeren 2025"
                       tekst       avsnittene på prosjektsiden
                       bilder      fotoalbumet på prosjektsiden
+                      skjult      true = arkivert (vises ikke på nettsiden)
    karusellTittel   Overskriften over bildekarusellen
    karusell         Bildene i karusellen, i rekkefølge
    omTittel         Overskriften "Om oss"
@@ -963,30 +1125,214 @@
     location.href = "../";
   };
 
-  // Seksjon for å bytte brukernavn og passord
-  function passordSeksjon() {
+  /* -------------------------------------------------------------------
+     11b. INNLOGGING OG BRUKERE
+     - Gammel innlogging (ett brukernavn): tilby oppgradering.
+     - Alle: «Min konto» (bytt passord, ny gjenopprettingskode).
+     - Administratorer: «Brukere» (legg til, nytt passord, roller, fjern).
+     ------------------------------------------------------------------- */
+  function kontoSeksjoner() {
+    if (okt.gammel) return [oppgraderSeksjon()];
+    return [minKontoSeksjon(), okt.rolle === "admin" ? brukereSeksjon() : null];
+  }
+
+  // Oppgradering fra gammel innlogging (brukernavn) til e-post og flere brukere
+  function oppgraderSeksjon() {
     const skjema = el("form", { class: "felter" },
-      el("label", {}, "Nytt brukernavn", el("input", { name: "brukernavn", required: true, autocomplete: "username", value: okt.bruker || "" })),
-      el("label", {}, "Nytt passord (minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
+      el("label", {}, "Ditt navn", el("input", { name: "navn", required: true, value: okt.bruker || "" })),
+      el("label", {}, "Din e-post", el("input", { name: "epost", type: "email", required: true, autocomplete: "email" })),
+      el("label", {}, "Passord (nytt eller det samme, minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
       el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
-      el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp" }, "Bytt brukernavn og passord")),
-      el("p", { class: "melding bred", id: "passordMelding", role: "status" }));
+      el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp hoved" }, "Oppgrader innloggingen")),
+      el("p", { class: "melding bred", id: "oppgraderMelding", role: "status" }));
     skjema.addEventListener("submit", async e => {
       e.preventDefault();
       const f = e.target;
-      if (f.passord.value !== f.passord2.value) { melding("passordMelding", "Passordene er ikke like.", "feil"); return; }
+      if (f.passord.value !== f.passord2.value) { melding("oppgraderMelding", "Passordene er ikke like.", "feil"); return; }
       try {
-        melding("passordMelding", "Lagrer …");
-        await lagreNokkelfil(f.brukernavn.value, f.passord.value, "Byttet passord for redigering");
-        okt.bruker = f.brukernavn.value.trim();
+        melding("oppgraderMelding", "Lagrer …");
+        const kode = Brukere.lagKode();
+        const post = await Brukere.lagPost(okt.token, { navn: f.navn.value, epost: f.epost.value, rolle: "admin", passord: f.passord.value, kode });
+        const sha = await finnSha("admin/nokkel.json");
+        await skrivNokkelfil(nyNokkelfil([post]), sha, "Oppgradert innlogging til flere brukere");
+        Object.assign(okt, { gammel: false, id: post.id, bruker: post.navn, epost: f.epost.value.trim().toLowerCase(), rolle: "admin" });
+        delete okt.gammel;
         Innlogging.lagreOkt(okt);
-        f.passord.value = f.passord2.value = "";
-        melding("passordMelding", "Byttet! Det nye passordet virker om ca. 1 minutt.", "ok");
-      } catch (feil) {
-        melding("passordMelding", feil.message, "feil");
-      }
+        visKode({
+          tittel: "Innloggingen er oppgradert",
+          tekst: "Fra nå logger du inn med e-post og passord. Det gamle brukernavnet slutter å virke om ca. 1 minutt. " +
+                 "Her er gjenopprettingskoden din – den trengs hvis du glemmer passordet. Den vises bare nå.",
+          linjer: [["E-post", okt.epost], ["Gjenopprettingskode", kode]],
+          ferdig: tegn
+        });
+      } catch (feil) { melding("oppgraderMelding", feil.message, "feil"); }
     });
-    return seksjon("Innlogging", "Her kan du bytte brukernavn og passord. Det gamle slutter å virke.", skjema);
+    return seksjon("Oppgrader innloggingen",
+      "Innloggingen bruker fortsatt det gamle brukernavnet. Oppgrader for å logge inn med e-post, " +
+      "legge til flere brukere (resten av familien) og få en gjenopprettingskode hvis du glemmer passordet.",
+      skjema);
+  }
+
+  // Min konto: bytt passord og lag ny gjenopprettingskode
+  function minKontoSeksjon() {
+    const passordSkjema = el("form", { class: "felter" },
+      el("label", {}, "Nytt passord (minst 12 tegn)", el("input", { name: "passord", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
+      el("label", {}, "Gjenta passordet", el("input", { name: "passord2", type: "password", required: true, minLength: 12, autocomplete: "new-password" })),
+      el("div", { class: "bred rad" },
+        el("button", { type: "submit", class: "knapp" }, "Bytt passord"),
+        el("button", { type: "button", class: "knapp", onclick: nyKodeForMeg }, "Lag ny gjenopprettingskode")),
+      el("p", { class: "melding bred", id: "kontoMelding", role: "status" }));
+    passordSkjema.addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = e.target;
+      if (f.passord.value !== f.passord2.value) { melding("kontoMelding", "Passordene er ikke like.", "feil"); return; }
+      try {
+        melding("kontoMelding", "Lagrer …");
+        await endreNokkelfil(async fil => {
+          const meg = fil.brukere.find(b => b.id === okt.id);
+          if (!meg) throw new Error("Fant ikke kontoen din.");
+          Object.assign(meg, await Krypto.krypter(okt.token, okt.epost, f.passord.value), { oppdatert: new Date().toISOString() });
+        }, "Byttet passord (" + okt.bruker + ")");
+        f.reset();
+        melding("kontoMelding", "Passordet er byttet. Det nye virker om ca. 1 minutt.", "ok");
+      } catch (feil) { melding("kontoMelding", feil.message, "feil"); }
+    });
+    return seksjon("Min konto",
+      "Logget inn som " + okt.bruker + " (" + Brukere.hint(okt.epost || "") + ")" + (okt.rolle === "admin" ? " – administrator." : " – redaktør."),
+      passordSkjema);
+  }
+
+  async function nyKodeForMeg() {
+    if (!confirm("Lage en ny gjenopprettingskode? Den gamle slutter å virke.")) return;
+    try {
+      const kode = Brukere.lagKode();
+      await endreNokkelfil(async fil => {
+        const meg = fil.brukere.find(b => b.id === okt.id);
+        if (!meg) throw new Error("Fant ikke kontoen din.");
+        meg.gjenoppretting = await Krypto.krypter(okt.token, okt.epost, "kode:" + Brukere.rensKode(kode));
+      }, "Ny gjenopprettingskode (" + okt.bruker + ")");
+      visKode({ tittel: "Ny gjenopprettingskode", tekst: "Ta vare på koden. Den vises bare nå.", linjer: [["Gjenopprettingskode", kode]] });
+    } catch (feil) { melding("kontoMelding", feil.message, "feil"); }
+  }
+
+  // Brukere (bare administratorer): liste, legg til, nytt passord, rolle, fjern
+  function brukereSeksjon() {
+    const liste_ = el("div", { class: "brukerliste" }, el("p", { class: "hjelp" }, "Henter brukere …"));
+    const meldingEl = el("p", { class: "melding", id: "brukerMelding", role: "status" });
+
+    const tegnBrukere = async () => {
+      try {
+        const { fil } = await hentNokkelfil();
+        const admins = fil.brukere.filter(b => b.rolle === "admin").length;
+        liste_.replaceChildren(...fil.brukere.map(b => {
+          const erMeg = b.id === okt.id;
+          const rad = el("div", { class: "brukerrad" },
+            el("div", { class: "bruker-info" },
+              el("strong", {}, b.navn + (erMeg ? " (deg)" : "")),
+              el("span", { class: "hjelp" }, b.epostHint),
+              el("span", { class: "merkelapp " + (b.rolle === "admin" ? "forside" : "alle") }, b.rolle === "admin" ? "Administrator" : "Redaktør")),
+            el("div", { class: "rad" },
+              erMeg ? null : el("button", { type: "button", class: "knapp liten", onclick: () => nyttPassordFor(b, rad) }, "Nytt passord"),
+              erMeg ? null : el("button", { type: "button", class: "knapp liten", onclick: () => byttRolle(b, admins) },
+                b.rolle === "admin" ? "Gjør til redaktør" : "Gjør til administrator"),
+              erMeg ? null : el("button", { type: "button", class: "knapp liten fare", onclick: () => fjernBruker(b, admins) }, "Fjern")));
+          return rad;
+        }));
+      } catch (feil) { liste_.replaceChildren(el("p", { class: "melding feil" }, feil.message)); }
+    };
+
+    // Legg til ny bruker
+    const nySkjema = el("form", { class: "felter" },
+      el("label", {}, "Navn", el("input", { name: "navn", required: true, placeholder: "f.eks. Kari" })),
+      el("label", {}, "E-post", el("input", { name: "epost", type: "email", required: true, placeholder: "kari@eksempel.no" })),
+      el("label", {}, "Rolle",
+        el("select", { name: "rolle" },
+          el("option", { value: "redaktor" }, "Redaktør"),
+          el("option", { value: "admin" }, "Administrator"))),
+      el("p", { class: "hjelp bred" }, "Redaktør kan endre tekst, bilder og prosjekter. Administrator kan i tillegg legge til og fjerne brukere."),
+      el("div", { class: "bred" }, el("button", { type: "submit", class: "knapp hoved" }, "+ Legg til bruker")));
+    nySkjema.addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = e.target;
+      if (!Brukere.erEpost(f.epost.value)) { melding("brukerMelding", "Skriv en gyldig e-postadresse.", "feil"); return; }
+      try {
+        melding("brukerMelding", "Lager bruker …");
+        const passord = Brukere.lagPassord(), kode = Brukere.lagKode();
+        const id = await Brukere.id(f.epost.value);
+        const navn = f.navn.value.trim(), epost = f.epost.value.trim().toLowerCase();
+        await endreNokkelfil(async fil => {
+          if (fil.brukere.some(b => b.id === id)) throw new Error("Det finnes allerede en bruker med denne e-posten.");
+          fil.brukere.push(await Brukere.lagPost(okt.token, { navn, epost, rolle: f.rolle.value, passord, kode }));
+        }, "La til bruker " + navn);
+        f.reset();
+        melding("brukerMelding", "");
+        visKode({
+          tittel: navn + " er lagt til",
+          tekst: "Gi dette til " + navn + " på en trygg måte (f.eks. SMS eller muntlig – ikke i en offentlig chat). " +
+                 navn + " logger inn via «Logg inn» i menyen på nettsiden (virker om ca. 1 minutt), " +
+                 "og bør bytte passordet under «Min konto».",
+          linjer: [["E-post", epost], ["Midlertidig passord", passord], ["Gjenopprettingskode", kode]],
+          ferdig: tegnBrukere
+        });
+      } catch (feil) { melding("brukerMelding", feil.message, "feil"); }
+    });
+
+    // Nytt passord for en annen bruker. E-posten må skrives inn, fordi den
+    // trengs for å låse nøkkelen (den står ikke i klartekst noe sted).
+    function nyttPassordFor(b, rad) {
+      if (rad.querySelector(".nytt-passord")) return;
+      const skjema = el("form", { class: "nytt-passord rad" },
+        el("input", { name: "epost", type: "email", required: true, placeholder: "Skriv e-posten til " + b.navn + " (" + b.epostHint + ")" }),
+        el("button", { type: "submit", class: "knapp liten hoved" }, "Lag nytt passord"));
+      skjema.addEventListener("submit", async e => {
+        e.preventDefault();
+        const epost = skjema.epost.value.trim().toLowerCase();
+        try {
+          if (await Brukere.id(epost) !== b.id) throw new Error("E-posten stemmer ikke med " + b.navn + " (" + b.epostHint + ").");
+          const passord = Brukere.lagPassord(), kode = Brukere.lagKode();
+          await endreNokkelfil(async fil => {
+            const i = fil.brukere.findIndex(x => x.id === b.id);
+            if (i < 0) throw new Error("Fant ikke brukeren.");
+            fil.brukere[i] = await Brukere.lagPost(okt.token, { navn: b.navn, epost, rolle: fil.brukere[i].rolle, passord, kode });
+          }, "Nytt passord for " + b.navn);
+          visKode({
+            tittel: "Nytt passord for " + b.navn,
+            tekst: "Gi dette til " + b.navn + " på en trygg måte. Det gamle passordet og den gamle koden virker ikke lenger. Virker om ca. 1 minutt.",
+            linjer: [["E-post", epost], ["Midlertidig passord", passord], ["Gjenopprettingskode", kode]],
+            ferdig: tegnBrukere
+          });
+        } catch (feil) { melding("brukerMelding", feil.message, "feil"); }
+      });
+      rad.append(skjema);
+      skjema.epost.focus();
+    }
+
+    async function byttRolle(b, admins) {
+      const nyRolle = b.rolle === "admin" ? "redaktor" : "admin";
+      if (nyRolle === "redaktor" && admins <= 1) { melding("brukerMelding", "Det må være minst én administrator.", "feil"); return; }
+      try {
+        await endreNokkelfil(async fil => { fil.brukere.find(x => x.id === b.id).rolle = nyRolle; },
+          b.navn + " er nå " + (nyRolle === "admin" ? "administrator" : "redaktør"));
+        melding("brukerMelding", b.navn + " er nå " + (nyRolle === "admin" ? "administrator." : "redaktør."), "ok");
+        tegnBrukere();
+      } catch (feil) { melding("brukerMelding", feil.message, "feil"); }
+    }
+
+    async function fjernBruker(b, admins) {
+      if (b.rolle === "admin" && admins <= 1) { melding("brukerMelding", "Du kan ikke fjerne den siste administratoren.", "feil"); return; }
+      if (!confirm("Fjerne " + b.navn + "? " + b.navn + " kan ikke logge inn lenger.")) return;
+      try {
+        await endreNokkelfil(async fil => { fil.brukere = fil.brukere.filter(x => x.id !== b.id); }, "Fjernet bruker " + b.navn);
+        melding("brukerMelding", b.navn + " er fjernet.", "ok");
+        tegnBrukere();
+      } catch (feil) { melding("brukerMelding", feil.message, "feil"); }
+    }
+
+    tegnBrukere();
+    return seksjon("Brukere",
+      "Alle her kan logge inn og endre nettsiden. Hver bruker har sin egen e-post og sitt eget passord. " +
+      "Nye brukere får et midlertidig passord og en gjenopprettingskode som du gir videre.",
+      liste_, meldingEl, el("h3", {}, "Legg til bruker"), nySkjema);
   }
 
 

@@ -9,6 +9,7 @@ Den passer for GitHub Pages og fungerer på PC, nettbrett og mobil.
 |----------------------|--------------|
 | `index.html`         | Forsiden (skjelettet). Tekst og bilder fylles inn automatisk. |
 | `prosjekt.html`      | Én side per prosjekt: `prosjekt.html?p=sommerferien`. Samme fil for alle prosjektene. |
+| `prosjekter.html`    | «Alle prosjekter» – vises når forsiden bare viser noen av dem. |
 | `style.css`          | Hele utseendet: farger, fonter, animasjoner og tilpasning til mobil. Nummererte deler. |
 | `script.js`          | Får begge sidene til å virke: innhold, bildebytting, karusell, fotoalbum, tekst som glir inn, myk scrolling, meny og innlogging. |
 | `vendor/lenis.min.js`| Ferdig bibliotek for myk scrolling ([Lenis](https://lenis.darkroom.engineering), MIT-lisens). Skal ikke endres. |
@@ -20,7 +21,7 @@ Den passer for GitHub Pages og fungerer på PC, nettbrett og mobil.
 | `admin/admin.js`     | Logikken i redigeringssiden: skjemaer, opplasting og lagring til GitHub. |
 | `admin/admin.css`    | Utseendet på redigeringssiden. |
 | `admin/felles.js`    | Kryptering og innlogging. Brukes både av nettsiden og redigeringssiden. |
-| `admin/nokkel.json`  | Lages automatisk ved oppsett. Inneholder GitHub-nøkkelen, kryptert. |
+| `admin/nokkel.json`  | Lages automatisk ved oppsett. Brukerne og en kryptert kopi av GitHub-nøkkelen per bruker. |
 
 Alle filene har detaljerte kommentarer på norsk.
 
@@ -79,6 +80,28 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - Skriver du en adresse i **Ekstern lenke**, går prosjektet dit i stedet for til en egen side.
 - Adressen lages av navnet. Endrer du navnet, endres også adressen.
 
+## Brukere (hele familien)
+- Alle logger inn med **egen e-post og eget passord** via «Logg inn» i menyen.
+- **Administrator** (Rediger → Brukere) kan legge til nye brukere. Den nye brukeren får et midlertidig passord
+  og en gjenopprettingskode, som du gir videre på en trygg måte, f.eks. på SMS.
+- **Roller:** *Redaktør* kan endre tekst, bilder og prosjekter. *Administrator* kan i tillegg styre brukere.
+- **Min konto:** Hver bruker kan bytte passord og lage en ny gjenopprettingskode.
+- **Glemt passord:** Trykk «Glemt passordet?», og skriv e-post, gjenopprettingskode og nytt passord.
+  Har man mistet koden også, kan en administrator gi et nytt passord.
+  (Siden har ingen server, så den kan ikke sende e-post. Koden er «reservenøkkelen».)
+- E-postadressene lagres ikke i klartekst i `nokkel.json`, bare som et fingeravtrykk og et hint (`k***@gmail.com`).
+- Alle brukerne deler samme GitHub-nøkkel i bunnen. Fjerner du en bruker, kan vedkommende ikke logge inn lenger.
+  Vil du være helt sikker, kan du i tillegg lage en ny GitHub-nøkkel.
+  Kjør da oppsettet på nytt, og legg til brukerne igjen.
+
+## Prosjekter: antall, arkiv og sletting
+- **Antall på forsiden:** Rediger → Prosjekter → «Antall prosjekter på forsiden» (0 = alle).
+  Er det flere, får forsiden en lenke til «Alle prosjekter».
+- **Arkiver:** Kryss av for «Arkiver». Prosjektet blir værende på redigeringssiden, men vises ikke på nettsiden.
+- **Slett:** «Slett prosjektet». Ligger det bilder i prosjektets mappe som ikke brukes andre steder,
+  får du spørsmål om de skal slettes også.
+- På mobil og nettbrett vises prosjektene som store bildekort. Kortet midt på skjermen «våkner».
+
 ## Mapper for bilder
 - Laster du opp bilder fra et prosjekts fotoalbum, havner de i prosjektets egen mappe.
 - Under **Alle bilder** velger du mappe i «Last opp til», og bildene vises sortert per mappe.
@@ -110,8 +133,8 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Myk scrolling:** `lerp` i del 12 av `script.js` (lavere tall = mykere).
 - **Tekst som glir inn:** del 12c i `style.css` (fart og forsinkelser).
 - **Parallakse-styrke:** `STYRKE` i del 9b av `script.js`.
-- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=15` i
-  `index.html` og `prosjekt.html` (til `?v=16` osv.). Da henter nettleserne den nye versjonen.
+- Etter at du har endret `style.css` eller `script.js`, øker du tallet `?v=16` i
+  `index.html`, `prosjekt.html` og `prosjekter.html` (til `?v=17` osv.). Da henter nettleserne den nye versjonen.
 
 ## Teste lokalt
 Innlogging og noen funksjoner virker ikke når du dobbeltklikker `index.html`.

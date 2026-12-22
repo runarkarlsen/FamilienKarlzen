@@ -20,9 +20,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 
-<!-- Stilarket. ?v=15 er et versjonsnummer: øk det når du endrer style.css,
+<!-- Stilarket. ?v=16 er et versjonsnummer: øk det når du endrer style.css,
      så nettleseren henter den nye filen i stedet for en gammel kopi. -->
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 
 <!-- Laster du siden på nytt, starter den helt fra toppen (ikke der du var) -->
 <script>
@@ -131,10 +131,11 @@
   <form id="innSkjema" class="inn-boks">
     <button type="button" class="lukk" aria-label="Lukk">×</button>
     <h2 id="innTittel">Logg inn</h2>
-    <label>Brukernavn<input name="brukernavn" autocomplete="username" required></label>
+    <label>E-post<input name="epost" autocomplete="username" inputmode="email" required></label>
     <label>Passord<input name="passord" type="password" autocomplete="current-password" required></label>
     <button type="submit">Logg inn</button>
     <p class="inn-melding" id="innMelding" role="status"></p>
+    <p class="inn-glemt"><a href="admin/#glemt">Glemt passordet?</a></p>
   </form>
 </div>
 
@@ -147,7 +148,7 @@
      content.js lastes med et tidsstempel (?t=...) slik at du alltid ser
      siste versjon rett etter at du har lagret endringer. script.js lastes
      først når content.js er ferdig, fordi den trenger innholdet. -->
-<script src="admin/felles.js?v=15"></script>
+<script src="admin/felles.js?v=16"></script>
 <script src="vendor/lenis.min.js?v=1.3.32"></script>
 <script>
   (function(){
@@ -155,7 +156,7 @@
     innhold.src = "content.js?t=" + Date.now();
     innhold.onload = function(){
       var hoved = document.createElement("script");
-      hoved.src = "script.js?v=15";
+      hoved.src = "script.js?v=16";
       document.body.appendChild(hoved);
     };
     document.body.appendChild(innhold);

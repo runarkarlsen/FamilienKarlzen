@@ -1,9 +1,10 @@
 /* =====================================================================
    SCRIPT.JS – får nettsiden til å fungere
    ---------------------------------------------------------------------
-   Samme fil brukes på to sider:
-     - forsiden        (index.html,    <body data-side="forside">)
-     - prosjektsidene  (prosjekt.html, <body data-side="prosjekt">)
+   Samme fil brukes på tre sider:
+     - forsiden          (index.html,     <body data-side="forside">)
+     - prosjektsidene    (prosjekt.html,  <body data-side="prosjekt">)
+     - alle prosjekter   (prosjekter.html, <body data-side="alle">)
    Hver del sjekker selv om den hører hjemme på siden som er åpen.
 
    Innholdet kommer fra content.js (objektet SITE).
@@ -81,7 +82,10 @@ const ROLIG = matchMedia("(prefers-reduced-motion: reduce)").matches;
    2. HVILKEN SIDE ER DETTE?
    --------------------------------------------------------------------- */
 const SIDE = document.body.dataset.side || "forside";
-const PROSJEKTER = liste(SITE.prosjekter);
+// Arkiverte prosjekter (skjult: true) finnes bare på redigeringssiden
+const PROSJEKTER = liste(SITE.prosjekter).filter(p => !p.skjult);
+// Hvor mange prosjekter som vises på forsiden (0 eller tomt = alle)
+const ANTALL_FORSIDE = parseInt(SITE.antallPaForsiden, 10) || 0;
 
 // På prosjektsiden: finn prosjektet fra adressen (?p=sommerferien)
 let prosjekt = null, prosjektNr = -1;
@@ -126,7 +130,7 @@ $("kontaktboks").href = "mailto:" + SITE.epost;
 
 // Rullende tekster. Teksten står to ganger, så løkken blir sømløs (style.css del 6).
 // På prosjektsiden viser båndet prosjektnavnet.
-const bandTekst = prosjekt ? prosjekt.navn : SITE.band;
+const bandTekst = prosjekt ? prosjekt.navn : (SIDE === "alle" ? "ALLE PROSJEKTER" : SITE.band);
 $("band").textContent = rep(bandTekst, 10) + rep(bandTekst, 10);
 $("kontaktBand").textContent = rep(SITE.kontaktBand, 8);
 $("sirkelTekst").textContent = (SITE.kontaktBand + " • ").repeat(2);
@@ -204,7 +208,8 @@ if (SIDE === "prosjekt") {
     // Neste prosjekt (etter det siste kommer det første igjen)
     if (PROSJEKTER.length > 1) {
       const neste = PROSJEKTER[(prosjektNr + 1) % PROSJEKTER.length];
-      lagProsjektliste($("nesteListe"), [neste]);
+      const nesteNr = (prosjektNr + 1) % PROSJEKTER.length;
+      lagProsjektliste($("nesteListe"), [neste], nesteNr);
     } else {
       $("nesteSeksjon").hidden = true;
     }
@@ -215,7 +220,12 @@ if (SIDE === "prosjekt") {
 settTittel($("fotUnder"), SITE.fotUndertittel);
 
 // Teksten nederst på det store bildet (glir inn ord for ord)
-settTittel($("heroTekst"), heroLinjer, { bokstaver: false });
+if ($("heroTekst")) settTittel($("heroTekst"), heroLinjer, { bokstaver: false });
+
+// Siden «Alle prosjekter» (prosjekter.html)
+if (SIDE === "alle") {
+  settTittel($("alleTittel"), ["ALLE", "PROSJEKTER"]);
+}
 
 
 /* ---------------------------------------------------------------------
@@ -223,7 +233,7 @@ settTittel($("heroTekst"), heroLinjer, { bokstaver: false });
    Alle bildene legges oppå hverandre. Hvert 5. sekund flyttes klassen
    "synlig" til neste bilde, og CSS tar seg av den myke overgangen.
    --------------------------------------------------------------------- */
-const hb = $("heroBilder");
+const hb = $("heroBilder") || lag("div");     // «Alle prosjekter» har ikke store bilder
 storeBilder.forEach(s => {
   const i = new Image();
   i.src = s; i.alt = "";
@@ -304,24 +314,68 @@ function skjulBilde() { fh.classList.remove("synlig"); vis = false; }
 // Skjul bildet når man scroller (ellers kan det bli hengende igjen)
 addEventListener("scroll", () => { if (vis) skjulBilde(); }, { passive: true });
 
-// Lager én stor lenke per prosjekt i en <ul>.
-// Lenkene glir inn én etter én (klassen "avslor-linje", se style.css del 10).
-function lagProsjektliste(ul, prosjekter) {
+// Lager prosjektlisten. Hvert prosjekt får TO utgaver i samme <li>:
+//  1) PC: stort navn som blir kontur ved hover, med bildet som følger musa
+//  2) Mobil/nettbrett: et stort bildekort med nummer, navn, undertittel og pil
+// CSS viser bare den utgaven som passer skjermen (style.css del 8 og 8b).
+// startNr = hvilket nummer det første prosjektet skal få (01, 02 …)
+function lagProsjektliste(ul, prosjekter, startNr = 0) {
   prosjekter.forEach((p, i) => {
-    const li = lag("li"), a = lag("a", "avslor-linje", p.navn);
-    a.href = prosjektLenke(p);
-    if (/^https?:/.test(a.href) && !a.href.startsWith(location.origin)) { a.target = "_blank"; a.rel = "noopener"; }
+    const li = lag("li");
+    const lenke = prosjektLenke(p);
+    const ekstern = /^https?:/.test(lenke) && !lenke.startsWith(location.origin);
+
+    // 1) PC-utgaven
+    const a = lag("a", "avslor-linje", p.navn);
+    a.href = lenke;
+    if (ekstern) { a.target = "_blank"; a.rel = "noopener"; }
     a.dataset.text = p.navn;                 // brukes av CSS (::before/::after) til konturen
     a.style.setProperty("--i", i);           // rekkefølge for animasjonen
     if (p.bilde) {
       a.addEventListener("mouseenter", e => visBilde(p.bilde, e));
       a.addEventListener("mouseleave", skjulBilde);
     }
-    li.append(a);
+
+    // 2) Mobil-utgaven: bildekort
+    const kort = lag("a", "prosjektkort avslor-fade");
+    kort.href = lenke;
+    if (ekstern) { kort.target = "_blank"; kort.rel = "noopener"; }
+    kort.style.setProperty("--i", i % 2);
+    if (p.bilde) {
+      const bilde = new Image();
+      bilde.src = p.bilde; bilde.alt = ""; bilde.loading = "lazy";
+      bilde.onerror = () => bilde.remove();  // uten bilde vises en fargebakgrunn i stedet
+      kort.append(bilde);
+    }
+    const nr = String(startNr + i + 1).padStart(2, "0");      // 1 → "01"
+    const innhold = lag("span", "kort-innhold");
+    const tekster = lag("span", "kort-tekster");
+    tekster.append(lag("span", "kort-navn", p.navn));
+    if (p.undertittel) tekster.append(lag("span", "kort-under", p.undertittel));
+    const pil = lag("span", "kort-pil", ekstern ? "↗" : "→");
+    pil.setAttribute("aria-hidden", "true");
+    innhold.append(tekster, pil);
+    kort.append(lag("span", "kort-nr", nr), innhold);
+
+    li.append(a, kort);
     ul.append(li);
   });
 }
-if (SIDE === "forside") lagProsjektliste($("prosjektListe"), PROSJEKTER);
+
+// Forsiden: bare de første prosjektene (antallet velges på redigeringssiden)
+if (SIDE === "forside") {
+  const viste = ANTALL_FORSIDE ? PROSJEKTER.slice(0, ANTALL_FORSIDE) : PROSJEKTER;
+  lagProsjektliste($("prosjektListe"), viste);
+  // Er det flere prosjekter enn de som vises, kommer en lenke til resten
+  if (viste.length < PROSJEKTER.length) {
+    const seAlle = lag("a", "se-alle avslor-fade");
+    seAlle.href = "prosjekter.html";
+    seAlle.append(lag("span", "", "Se alle prosjekter"), lag("span", "se-alle-antall", String(PROSJEKTER.length)), lag("span", "se-alle-pil", "→"));
+    $("prosjektListe").after(seAlle);
+  }
+}
+// «Alle prosjekter»-siden: hele listen
+if (SIDE === "alle") lagProsjektliste($("alleListe"), PROSJEKTER);
 
 
 /* ---------------------------------------------------------------------
@@ -465,13 +519,15 @@ if (document.body.classList.contains("parallakse") && "IntersectionObserver" in 
    får bildet farge når det er midt på skjermen (klassen "i-fokus"),
    og blir svart-hvitt igjen når det glir ut. CSS gjør overgangen myk.
    --------------------------------------------------------------------- */
-if (document.body.classList.contains("svart-hvitt-mobil") && "IntersectionObserver" in window) {
+// Prosjektkortene "våkner" også når de er midt på skjermen (bildet zoomer
+// litt inn og pila blir rød) – det gjelder alltid på berøringsskjerm.
+if (BERORING && "IntersectionObserver" in window) {
   const synligeMobil = new Set();
   const vaktMobil = new IntersectionObserver(el => el.forEach(o => {
     if (o.isIntersecting) synligeMobil.add(o.target);
     else { synligeMobil.delete(o.target); o.target.classList.remove("i-fokus"); }
   }));
-  document.querySelectorAll(".album figure, .spor-karusell figure").forEach(f => vaktMobil.observe(f));
+  document.querySelectorAll(".album figure, .spor-karusell figure, .prosjektkort").forEach(f => vaktMobil.observe(f));
 
   (function fokus() {
     const bw = innerWidth, bh = innerHeight;
@@ -633,8 +689,8 @@ function plasser() {
 }
 // Kjøres hver gang du scroller
 function oppdater() {
-  if (SIDE === "prosjekt") {
-    // Prosjektsiden går rett på prosjektet: logoen er liten i hjørnet hele tiden.
+  if (SIDE !== "forside") {
+    // Prosjektsiden (og «Alle prosjekter») går rett på saken: logoen er liten i hjørnet hele tiden.
     // Når det røde båndet når toppen, skyves logoen ned under det.
     const bandTopp = $("bandboks").getBoundingClientRect().top;
     logo.style.top = (16 + Math.max(0, bandH - Math.max(0, bandTopp))) + "px";
@@ -752,6 +808,17 @@ const sjekkTopp = () => document.body.classList.toggle("forbi-topp", scrollY > i
 addEventListener("scroll", sjekkTopp, { passive: true });
 sjekkTopp();
 
+// Merk når prosjektlisten er på skjermen (CSS skjuler da kontaktsirkelen
+// på mobil, så den ikke ligger oppå pilene på prosjektkortene)
+if ("IntersectionObserver" in window) {
+  const iBildet = new Set();
+  const vaktListe = new IntersectionObserver(el => {
+    el.forEach(o => o.isIntersecting ? iBildet.add(o.target) : iBildet.delete(o.target));
+    document.body.classList.toggle("over-prosjekter", iBildet.size > 0);
+  });
+  document.querySelectorAll(".prosjekter ul").forEach(u => vaktListe.observe(u));
+}
+
 // Skjul kontaktsirkelen mens bunnen (footeren) er synlig på skjermen
 if ("IntersectionObserver" in window) {
   new IntersectionObserver(([f]) => document.body.classList.toggle("fot-synlig", f.isIntersecting),
@@ -777,7 +844,7 @@ loggInnKnapp.onclick = () => {
   stoppScroll(true);
   innMelding.textContent = "";
   innMelding.className = "inn-melding";
-  innSkjema.brukernavn.focus();
+  innSkjema.epost.focus();
 };
 function lukkInnlogging() {
   if (innBoks.hidden) return;
@@ -795,7 +862,7 @@ innSkjema.addEventListener("submit", async e => {
   innMelding.textContent = "Sjekker …";
   try {
     // "" = nettsidens rotmappe (der admin/ ligger)
-    await Innlogging.loggInn(innSkjema.brukernavn.value, innSkjema.passord.value, "");
+    await Innlogging.loggInn(innSkjema.epost.value, innSkjema.passord.value, "");
     innMelding.textContent = "Innlogget! Åpner redigering …";
     location.href = "admin/";
   } catch (feil) {
@@ -833,7 +900,7 @@ function ferdig() {
   setTimeout(() => {
     document.body.classList.add("klar");
     startAvsloring();
-  }, SIDE === "prosjekt" ? 100 : 700);
+  }, SIDE === "forside" ? 700 : 100);
 }
 // Hvis siden allerede er ferdig lastet når denne filen kjører, start med en gang
 if (document.readyState === "complete") ferdig();
