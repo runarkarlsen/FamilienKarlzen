@@ -72,14 +72,24 @@ const SITE = {
   ],
   "prosjekter": [
     {
-      "navn": "Vietnam",
+      "navn": "VIETNAM",
       "lenke": "",
       "bilde": "",
       "undertittel": "Vietnam",
       "tekst": [
         "Tekst på prosjektsiden"
       ],
-      "bilder": [],
+      "bilder": [
+        "images/vietnam/img-1388.jpg",
+        "images/vietnam/img-5812.jpg",
+        "images/vietnam/img-3924.jpg",
+        "images/vietnam/img-4023.jpg",
+        "images/vietnam/img-4633.jpg",
+        "images/vietnam/img-5336.jpg",
+        "images/vietnam/img-5674.jpg",
+        "images/vietnam/img-5743.jpg",
+        "images/vietnam/img-5754.jpg"
+      ],
       "skjult": false
     },
     {
@@ -146,7 +156,7 @@ const SITE = {
     "Karlsens"
   ],
   "omTekst": [
-    "Vi er en ikke så fullt vanlig familie, men vi liker å tro det! Her er noen bilder fra sommerferien vår i Vietnam😘"
+    "Vi er en ikke så fullt vanlig familie, men vi liker å tro det! Her er noen bilder 😘"
   ],
   "fotUndertittel": [
     "FAMILIE",
