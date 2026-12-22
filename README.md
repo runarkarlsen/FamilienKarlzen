@@ -85,6 +85,9 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Administrator** (Rediger → Brukere) kan legge til nye brukere. Den nye brukeren får et midlertidig passord
   og en gjenopprettingskode, som du gir videre på en trygg måte, f.eks. på SMS.
 - **Roller:** *Redaktør* kan endre tekst, bilder og prosjekter. *Administrator* kan i tillegg styre brukere.
+- **Passord til nye brukere:** Velg «Lag passord automatisk» eller «Skriv passordet selv». Passordet er midlertidig.
+  Brukeren må velge sitt eget passord første gang hun eller han logger inn.
+- **Krav til passord:** minst 8 tegn, stor og liten bokstav, og minst ett spesialtegn (f.eks. ! ? - # @).
 - **Min konto:** Hver bruker kan bytte passord og lage en ny gjenopprettingskode.
 - **Glemt passord:** Trykk «Glemt passordet?», og skriv e-post, gjenopprettingskode og nytt passord.
   Har man mistet koden også, kan en administrator gi et nytt passord.
