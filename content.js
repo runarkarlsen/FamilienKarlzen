@@ -88,7 +88,8 @@ const SITE = {
         "images/vietnam/img-5336.jpg",
         "images/vietnam/img-5674.jpg",
         "images/vietnam/img-5743.jpg",
-        "images/vietnam/img-5754.jpg"
+        "images/vietnam/img-5754.jpg",
+        "images/vietnam/pxl-20251230-105508037-raw-01-cover.jpg"
       ],
       "skjult": false
     },
