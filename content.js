@@ -104,7 +104,7 @@ const SITE = {
       "undertittel": "",
       "tekst": [],
       "bilder": [],
-      "skjult": false
+      "skjult": true
     },
     {
       "navn": "FJELLTUREN",
@@ -113,7 +113,7 @@ const SITE = {
       "undertittel": "",
       "tekst": [],
       "bilder": [],
-      "skjult": false
+      "skjult": true
     },
     {
       "navn": "BURSDAGER",
@@ -122,7 +122,7 @@ const SITE = {
       "undertittel": "",
       "tekst": [],
       "bilder": [],
-      "skjult": false
+      "skjult": true
     },
     {
       "navn": "HVERDAGEN",
