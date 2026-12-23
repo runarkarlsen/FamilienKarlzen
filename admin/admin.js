@@ -943,22 +943,30 @@
   // Bildevelgeren: vindu der man trykker på bilder for å velge dem.
   // valg = { flere: true/false, valgt: [stier], ferdig: funksjon(stier) }
   let velgerValg = null, valgte = [];
+  const nyeIVelger = new Set();   // bilder lastet opp mens velgeren er åpen – vises øverst
   function apneVelger(valg) {
     velgerValg = valg;
     valgte = [...(valg.valgt || [])];
     $("velgerTittel").textContent = valg.flere ? "Velg bilder" : "Velg bilde";
     $("velgerMappe").textContent = "Nye bilder lastes opp til " + (valg.mappe || "images") + "/";
     $("velgerOk").textContent = valg.flere ? "Legg til valgte" : "Bruk valgt bilde";
+    nyeIVelger.clear();
     tegnVelger();
     $("velger").hidden = false;
+    document.body.classList.add("vindu-apen");
+    $("velgerRutenett").scrollTop = 0;
     $("velger").querySelector(".lukk").focus();
   }
   // Bildene vises gruppert per mappe, med prosjektets egen mappe øverst
   function tegnVelger() {
-    $("velgerRutenett").replaceChildren(...grupperEtterMappe(bibliotek, velgerValg.mappe).flatMap(([mappe, bilder]) => [
-      el("h3", { class: "velger-mappe" }, "📁 " + mappeTittel(mappe)),
+    // Nyopplastede bilder først (merket «NY»), deretter resten gruppert per mappe
+    const nye = bibliotek.filter(b => nyeIVelger.has(b.sti));
+    const grupper = grupperEtterMappe(bibliotek.filter(b => !nyeIVelger.has(b.sti)), velgerValg.mappe);
+    if (nye.length) grupper.unshift(["__nye", nye]);
+    $("velgerRutenett").replaceChildren(...grupper.flatMap(([mappe, bilder]) => [
+      el("h3", { class: "velger-mappe" }, mappe === "__nye" ? "✨ Nettopp lastet opp" : "📁 " + mappeTittel(mappe)),
       ...bilder.map(b =>
-        el("button", { type: "button", class: "valgbart", "aria-pressed": String(valgte.includes(b.sti)),
+        el("button", { type: "button", class: "valgbart" + (nyeIVelger.has(b.sti) ? " ny" : ""), "aria-pressed": String(valgte.includes(b.sti)),
           title: b.sti, "aria-label": b.navn,
           onclick: () => {
             if (valgte.includes(b.sti)) valgte = valgte.filter(s => s !== b.sti);
@@ -968,7 +976,7 @@
           el("img", { src: bildeUrl(b.sti), alt: "", loading: "lazy" })))]));
     if (!bibliotek.length) $("velgerRutenett").append(el("p", { class: "hjelp" }, "Ingen bilder ennå. Last opp noen!"));
   }
-  function lukkVelger() { $("velger").hidden = true; velgerValg = null; }
+  function lukkVelger() { $("velger").hidden = true; velgerValg = null; document.body.classList.remove("vindu-apen"); }
 
   $("velgerOk").onclick = () => { const f = velgerValg.ferdig; const v = valgte; lukkVelger(); f(v); };
   $("velger").querySelector(".lukk").onclick = lukkVelger;
@@ -979,10 +987,12 @@
     $("velgerRutenett").before(fremdrift);
     const nye = await lastOpp([...e.target.files], fremdrift, velgerValg.mappe || "images");
     e.target.value = "";
-    // Nyopplastede bilder blir valgt automatisk
+    // Nyopplastede bilder blir valgt automatisk og vises øverst
+    nye.forEach(s => nyeIVelger.add(s));
     valgte = velgerValg.flere ? [...valgte, ...nye] : (nye.length ? [nye[nye.length - 1]] : valgte);
     setTimeout(() => fremdrift.remove(), 4000);
     tegnVelger();
+    $("velgerRutenett").scrollTo({ top: 0, behavior: "smooth" });   // vis de nye bildene
   };
 
 

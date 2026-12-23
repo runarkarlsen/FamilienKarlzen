@@ -34,6 +34,13 @@ input,textarea{font:inherit;font-size:1rem;font-weight:400;letter-spacing:0;text
   width:100%;padding:.7rem .8rem;background:#111;color:#fff;border:1px solid var(--kant);border-radius:0}
 textarea{min-height:6rem;resize:vertical}
 input:focus,textarea:focus{border-color:var(--aksent);outline:none}
+/* Tekstfelt har en innebygd minimumsbredde i nettleseren. Den kan dytte siden
+   bredere enn mobilskjermen (siden kan da dras sidelengs og zoomer rart på iPhone).
+   min-width:0 lar feltene krympe så alt holder seg innenfor skjermen. */
+input,textarea,select{min-width:0;max-width:100%}
+.innhold{grid-template-columns:minmax(0,1fr)}
+.seksjon,.seksjon>*,.felter>*,.prosjektrad>*,.bildekort,.prosjektside>*{min-width:0}
+html,body{overflow-x:hidden}
 fieldset{border:1px solid var(--kant);padding:1rem;display:grid;gap:.9rem}
 legend{padding:0 .4rem;font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:.85rem}
 details{background:#1e1e1e;border:1px solid var(--kant);padding:.8rem 1rem}
@@ -80,7 +87,7 @@ code{background:#111;padding:.05rem .3rem}
 .innhold{max-width:1000px;margin:0 auto;padding:clamp(1rem,3vw,2rem);display:grid;gap:1.5rem}
 .seksjon{background:var(--kort);border:1px solid var(--kant);padding:clamp(1rem,3vw,1.6rem);display:grid;gap:1rem}
 .seksjon-topp{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
-.felter{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.felter{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .felter .bred{grid-column:1/-1}
 
 /* ---------- Bilderekker (forside og karusell) ---------- */
@@ -161,17 +168,28 @@ code{background:#111;padding:.05rem .3rem}
 .mappegrupper{display:grid;gap:1.4rem}
 .mappegruppe{display:grid;gap:.7rem}
 .mappegruppe h3{font-size:.85rem;color:#ddd}
-.inline-etikett{display:flex;align-items:center;gap:.5rem;text-transform:none;letter-spacing:0;font-size:.9rem}
+.inline-etikett{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;text-transform:none;letter-spacing:0;font-size:.9rem;max-width:100%}
+.rad>*{max-width:100%}
 select{font:inherit;font-size:.95rem;padding:.6rem .7rem;background:#111;color:#fff;border:1px solid var(--kant);min-height:44px}
 .velger-mappe{grid-column:1/-1;font-size:.8rem;color:#ddd;margin-top:.4rem}
 
 /* ---------- Bildevelgeren (vindu) ---------- */
-.vindu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:clamp(0px,2vw,2rem)}
-.vindu-boks{background:var(--kort);border:1px solid var(--kant);width:min(100%,960px);max-height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:.8rem;padding:1rem}
+.vindu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:clamp(0px,2vw,2rem);
+  height:100vh;height:100dvh;          /* dvh = den synlige høyden, også når Safari viser/skjuler verktøylinjen */
+  overscroll-behavior:contain}         /* scrolling i vinduet "lekker" ikke til siden bak */
+/* Vinduet er en kolonne: toppen og knappene står fast, bare bildelisten scroller.
+   (flex i stedet for faste rader, så en ekstra linje – f.eks. fremdrift ved
+   opplasting – ikke ødelegger oppsettet) */
+.vindu-boks{background:var(--kort);border:1px solid var(--kant);width:min(100%,960px);max-height:100%;min-height:0;
+  display:flex;flex-direction:column;gap:.8rem;padding:1rem;overflow:hidden}
+.vindu-boks>*{flex:none}
 .vindu-topp{display:flex;justify-content:space-between;align-items:center}
 .lukk{background:none;border:0;color:#fff;font-size:2rem;line-height:1;cursor:pointer;padding:0 .3rem}
 .opplast{justify-self:start}
-.bilderutenett{overflow-y:auto;display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));align-content:start;min-height:120px}
+.bilderutenett{flex:1 1 auto!important;min-height:120px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));align-content:start}
+.valgbart.ny::before{content:"NY";position:absolute;left:4px;bottom:4px;z-index:1;background:var(--ok);color:#000;font-size:.65rem;font-weight:900;padding:.1rem .35rem}
+body.vindu-apen{overflow:hidden}      /* siden bak står stille mens vinduet er åpent */
 .valgbart{position:relative;padding:0;border:3px solid transparent;background:#111;cursor:pointer}
 .valgbart img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .valgbart[aria-pressed=true]{border-color:var(--aksent)}
@@ -187,10 +205,13 @@ select{font:inherit;font-size:.95rem;padding:.6rem .7rem;background:#111;color:#
   .topp{gap:.6rem}
   .topp-knapper{width:100%}
   .topp-knapper .knapp{flex:1}
+  .knapp{white-space:normal;text-align:center}   /* lange knappetekster brytes i stedet for å stikke ut */
   /* Prosjektradene: bildet til venstre, feltene under hverandre */
   .prosjektrad{grid-template-columns:96px 1fr}
   .prosjektrad .velg-bilde{grid-row:span 2}
   .prosjektrad .rad-knapper{grid-column:1/-1;justify-content:flex-end}
-  .vindu-boks{height:100%;border:0}
+  .vindu{padding:0}
+  .vindu-boks{height:100%;border:0;padding-bottom:calc(1rem + env(safe-area-inset-bottom))}   /* plass til iPhone-kanten */
+  .bilderutenett{grid-template-columns:repeat(3,1fr)}
   .bilderekke{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
 }
