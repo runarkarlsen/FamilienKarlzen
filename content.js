@@ -77,7 +77,7 @@ const SITE = {
       "bilde": "images/vietnam/img-5812.jpg",
       "undertittel": "Vietnam",
       "tekst": [
-        "Tekst på prosjektsiden"
+        "Sommerferie 2026 i Vietnam"
       ],
       "bilder": [
         "images/vietnam/img-1388.jpg",
