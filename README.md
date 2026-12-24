@@ -103,7 +103,7 @@ Hvert prosjekt får sin egen side automatisk. Du fyller den ut på redigeringssi
 - **Arkiver:** Kryss av for «Arkiver». Prosjektet blir værende på redigeringssiden, men vises ikke på nettsiden.
 - **Slett:** «Slett prosjektet». Ligger det bilder i prosjektets mappe som ikke brukes andre steder,
   får du spørsmål om de skal slettes også.
-- På mobil og nettbrett vises prosjektene som store bildekort. Kortet midt på skjermen «våkner».
+- På mobil og nettbrett vises prosjektene som brede, lave bildekort. Kortet midt på skjermen «våkner».
 
 ## Mapper for bilder
 - Laster du opp bilder fra et prosjekts fotoalbum, havner de i prosjektets egen mappe.

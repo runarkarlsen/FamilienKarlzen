@@ -265,24 +265,26 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
 /* ---------------------------------------------------------------------
    8b. PROSJEKTKORT (mobil og nettbrett) OG «SE ALLE PROSJEKTER»
    På PC vises de store navnene (del 8). På berøringsskjerm (og smale
-   skjermer) vises i stedet store bildekort som er lette å trykke på:
-     01                       ← nummer
-     [ bilde ]
-     SOMMERFERIEN        (→)  ← navn og pil
-     VIETNAM                  ← undertittel
-   Kortet som er midt på skjermen "våkner": bildet zoomer litt inn og
-   pila blir rød (klassen "i-fokus", settes i script.js del 9b2).
+   skjermer) vises i stedet brede, lave bildekort som er lette å trykke på:
+     01
+     [ bilde ]  SOMMERFERIEN   (→)
+                VIETNAM
+   Har prosjektet ikke bilde, vises footer-fargene som bakgrunn.
+   Kortet midt på skjermen "våkner": bildet zoomer litt inn og pila blir
+   rød (klassen "i-fokus", settes i script.js del 9b2).
    --------------------------------------------------------------------- */
 .prosjektkort{display:none}
 
 @media (hover:none),(max-width:700px){
   .prosjekter li a.avslor-linje{display:none}          /* skjul PC-utgaven */
-  .prosjekter ul{display:grid;gap:clamp(1.1rem,4vw,1.8rem);
+  .prosjekter ul{display:grid;gap:clamp(.7rem,3vw,1.2rem);
     grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}   /* 1 kolonne på mobil, 2–3 på nettbrett */
 
   .prosjektkort{
     display:block;position:relative;overflow:hidden;isolation:isolate;
-    aspect-ratio:4/3;color:#fff;text-decoration:none;
+    aspect-ratio:8/3;                    /* bredt og lavt kort, så flere prosjekter får plass (8/3 = halve høyden av 4/3) */
+    container-type:inline-size;          /* skriften kan regnes ut fra kortets bredde (cqi) */
+    color:#fff;text-decoration:none;
     /* Reservebakgrunn hvis prosjektet ikke har bilde: footer-fargene */
     background:linear-gradient(120deg,#2a1e1c,#e8552f 40%,#3b3fd6 75%,#7b44ae);
     -webkit-tap-highlight-color:transparent;
@@ -295,22 +297,20 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
   }
   /* Mørk toning nederst så teksten blir lett å lese */
   .prosjektkort::after{content:"";position:absolute;inset:0;z-index:-1;
-    background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 30%,transparent 45%,rgba(0,0,0,.8) 100%)}
+    background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,transparent 35%,rgba(0,0,0,.75) 100%)}
 
-  .kort-nr{position:absolute;top:.9rem;left:1rem;font-weight:700;font-size:.8rem;letter-spacing:.2em;
-    padding:.25rem .55rem;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
-  .kort-innhold{position:absolute;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
-  .kort-tekster{display:grid;gap:.35rem;min-width:0}
-  /* cqi = % av KORTETS bredde (container query), så navnet passer like godt
-     i ett bredt kort på mobil som i to smalere kort på nettbrett */
-  .prosjektkort{container-type:inline-size}
+  .kort-nr{position:absolute;top:.55rem;left:.7rem;font-weight:700;font-size:.68rem;letter-spacing:.2em;
+    padding:.2rem .45rem;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+  .kort-innhold{position:absolute;left:.75rem;right:.75rem;bottom:.65rem;display:flex;align-items:flex-end;justify-content:space-between;gap:.8rem}
+  .kort-tekster{display:grid;gap:.2rem;min-width:0}
+  /* cqi = % av KORTETS bredde, så navnet passer like godt på mobil som på nettbrett */
   .kort-navn{font-family:var(--font-overskrift);font-weight:900;font-stretch:125%;text-transform:uppercase;
-    font-size:1.5rem;font-size:clamp(1.2rem,6.8cqi,2.8rem);line-height:.92;letter-spacing:-.01em;overflow-wrap:break-word}
-  .kort-under{font-size:.78rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
-  .kort-pil{flex:none;width:3rem;height:3rem;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;
-    font-size:1.3rem;font-weight:700;transition:background .4s,border-color .4s,transform .4s}
+    font-size:1.3rem;font-size:clamp(1.05rem,6cqi,2.2rem);line-height:.92;letter-spacing:-.01em;overflow-wrap:break-word}
+  .kort-under{font-size:.68rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+  .kort-pil{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;
+    font-size:1.05rem;font-weight:700;transition:background .4s,border-color .4s,transform .4s}
 
-  /* Kortet midt på skjermen "våkner" */
+  /* Kortet midt på skjermen "våkner": bildet zoomer litt inn og pila blir rød */
   .prosjektkort.i-fokus img{transform:scale(1.09)}
   .prosjektkort.i-fokus .kort-pil{background:var(--aksent);border-color:var(--aksent);transform:translateX(3px)}
   /* Svart-hvitt på mobil (Effekter): farge når kortet er i fokus */
@@ -320,7 +320,7 @@ h2{color:var(--aksent);font-size:clamp(2.2rem,6vw,5.5rem);margin-bottom:clamp(1.
   /* Kontaktsirkelen skjules mens prosjektkortene er på skjermen (ellers dekker den pilene) */
   body.over-prosjekter #kontaktSirkel{opacity:0;visibility:hidden}
 
-  /* Mer luft rundt «Neste prosjekt» */
+  /* «Neste prosjekt»: ett kort over hele bredden */
   .prosjekter.neste ul{grid-template-columns:1fr}
 }
 

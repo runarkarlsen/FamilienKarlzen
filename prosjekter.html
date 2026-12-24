@@ -21,7 +21,7 @@
 
 <!-- Stilarket. ?v=16 er et versjonsnummer: øk det når du endrer style.css,
      så nettleseren henter den nye filen i stedet for en gammel kopi. -->
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 
 <!-- Laster du siden på nytt, starter nettsiden helt på nytt fra forsiden -->
 <script>
@@ -125,7 +125,7 @@
     innhold.src = "content.js?t=" + Date.now();
     innhold.onload = function(){
       var hoved = document.createElement("script");
-      hoved.src = "script.js?v=16";
+      hoved.src = "script.js?v=17";
       document.body.appendChild(hoved);
     };
     document.body.appendChild(innhold);

@@ -538,7 +538,9 @@ if (BERORING && "IntersectionObserver" in window) {
       const dy = Math.abs(r.top + r.height / 2 - bh / 2) / bh;
       // Karusellen går sidelengs → sjekk både bredde og høyde. Albumet → bare høyde.
       const iKarusell = !!f.closest(".spor-karusell");
-      f.classList.toggle("i-fokus", dy < 0.25 && (!iKarusell || dx < 0.22));
+      // Prosjektkortene er lave, så der gjelder bare kortet som ligger midt på skjermen
+      const grense = f.classList.contains("prosjektkort") ? (r.height / 2) / bh : 0.25;
+      f.classList.toggle("i-fokus", dy < grense && (!iKarusell || dx < 0.22));
     });
     requestAnimationFrame(fokus);
   })();
