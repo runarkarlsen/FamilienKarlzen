@@ -55,7 +55,7 @@ const SITE = {
   "epost": "hei@familienkarlsen.no",
   "instagram": "https://www.instagram.com/",
   "heroBilder": [],
-  "heroVideo": "videos/videoheader1-mxyn7vgt.mp4",
+  "heroVideo": "videos/test12-my1tvtvv.mp4",
   "heroTekst": [
     "FAMILIEN SOM LAGER",
     "MINNER OG HISTORIER"
