@@ -74,7 +74,7 @@ const SITE = {
     {
       "navn": "VIETNAM",
       "lenke": "",
-      "bilde": "",
+      "bilde": "images/vietnam/img-5812.jpg",
       "undertittel": "Vietnam",
       "tekst": [
         "Tekst på prosjektsiden"
